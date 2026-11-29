@@ -20,7 +20,7 @@ const { processElimination } = await import('../../js/game/resolution.js');
 const { isRoundOutcome } = await import('../../js/ui/results.js');
 const { stopTimerLoop } = await import('../../js/game/timer.js');
 const { stopAudioKeepAlive } = await import('../../js/platform/audio.js');
-const harness = useGameHarness(env, {
+useGameHarness(env, {
     setup: () => {
         for (const id of ['elim-icon', 'elim-name', 'elim-badge', 'elim-note', 'btn-elim-continue', 'result-title', 'result-desc']) env.el(id);
     },
