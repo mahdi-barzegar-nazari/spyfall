@@ -707,15 +707,15 @@ input:checked + .slider:before { transform: translateX(calc(20px * var(--dir)));
    so the button stays on the screen while the page scrolls, and settles at its place in the flow at the end of the
    page. It floats just above the two round floating buttons (cover mode, install: 16px from the bottom, about
    38px tall) so that it never lies under them. scroll-padding-bottom keeps a field that gets the focus from ending up
-   behind it. */
+   behind it. The bar has no background of its own: the card it sits in is not the colour of the page (--bg-body), so a
+   fill showed as a dark rectangle with hard edges behind the button, also once the bar had settled at the end of the
+   page, in every theme. The button is opaque and has its own shadow, which is all it needs over the content. */
 .sticky-actions {
     position: sticky;
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 48px);
     z-index: 20;
     margin-top: 14px;
     padding: 6px 0 8px;
-    background: linear-gradient(to top, var(--bg-body) 60%, transparent);
-    background: linear-gradient(to top, color-mix(in srgb, var(--bg-body) 94%, transparent) 60%, transparent);
 }
 .sticky-actions .btn { margin-top: 0; }
 /* The floating cover-mode button (and the install one) sit over the bottom corner of the page, which at the end of

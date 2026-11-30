@@ -220,6 +220,11 @@ describe('the start bar (css/style.css: .sticky-actions)', () => {
         assert.match(rule('.sticky-actions'), /bottom: /);
     });
 
+    it('has no background of its own: a fill in the page colour showed as a dark rectangle with hard edges behind the button, in every theme and also where the bar had settled', () => {
+        assert.doesNotMatch(rule('.sticky-actions'), /background/);
+        assert.doesNotMatch(rule('.sticky-actions'), /box-shadow|backdrop-filter/);
+    });
+
     it('floats above the two floating buttons (cover mode, install), which sit 16px from the bottom and are 38px or less tall', () => {
         const bottom = /bottom: calc\(max\(16px, env\(safe-area-inset-bottom\)\) \+ (\d+)px\);/.exec(rule('.sticky-actions'));
         assert.ok(bottom, 'the offset is the same safe-area offset as the floating buttons, plus a clearance');

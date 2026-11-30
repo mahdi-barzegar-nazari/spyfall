@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **The dark rectangle behind the floating start button of the setup screen is gone.** The bar that holds the button (`.sticky-actions`) had a background in the page colour (a fade from `--bg-body`), but the card the setup screen sits in is not that colour, so the bar showed as a darker rectangle with hard edges around the button: while it floated, and also once it had settled at its place at the end of the page, in every theme. The bar has no background now (the button is opaque and has its own shadow); the position, the clearance above the round buttons and everything else are as before. A CSS check in `tests/unit/setup-groups.test.mjs` fails if a background, a shadow or a blur comes back on the bar. Looked at in a headless Chromium at 360x740 in all 8 themes, floating and settled, before and after; the end-to-end tests were not run.
+
 ## 2.2.0
 
 ### Changed
