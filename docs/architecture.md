@@ -227,6 +227,15 @@ What no test can see is checked by hand when a word is added: two entries naming
 - **Adding a theme.** Add a `body[data-theme]` block with the nine tokens, an `<option>` in `#theme-selector` (and its `theme.*` catalog keys), an entry in `THEME_COLORS` and in `SCORECARD_THEME_ACCENTS`. `tests/unit/theme-colors.test.mjs` lists the eight theme names: add the new one there too, and its e2e twin, which reads the computed colours in every theme.
 - **Tests.** `tests/unit/theme-colors.test.mjs` (the guard: no fixed colour outside the allow-list, tokens complete, semantic tokens untouched, contrast of the buttons' mix), `tests/unit/scorecard-colors.test.mjs` (the image drawn in every theme on a recording canvas), `tests/e2e/theme-colors.test.mjs` (computed colours in Chromium in every theme and both languages, with contrast). The CSS reader is `tests/unit/helpers/cssTokens.mjs`; the browser probe is `tests/e2e/helpers/themeProbe.mjs`.
 
+## The long screens and the round buttons
+
+The cover-mode and install buttons (`.panic-btn-floating`, `.install-btn-floating`) are `position: fixed`, 16px from the bottom corners and about 38px tall, on every screen. A screen that scrolls would carry its last button under them, so a long screen has two things (css/style.css, checked without a browser in `tests/unit/setup-groups.test.mjs` and `tests/unit/long-screens.test.mjs`):
+
+- **Room at the end:** `padding-bottom: 64px` on `#screen-setup` and on `#screen-reveal`, `#screen-vote`, `#screen-result` and `#screen-leaderboard` (the screens whose list grows with the players). Not on the short screens: it would only make them scroll.
+- **A main button that stays at hand:** the setup screen's start button sits in a bar (`.sticky-actions`), the main button of the role cards, the round result and the final scorecard carries `.btn-sticky`. Both are `position: sticky` with their bottom edge 72px from the bottom of the screen, clear above the round buttons, and settle at their place at the end of the page. A sticky button must be a direct child of the screen (a wrapper would end its travel at the wrapper). **Neither may have a background:** the card is not the colour of the page, so a fill in `--bg-body` showed as a dark rectangle with hard edges behind the button, in every theme. The buttons that end something stay at the end of the page on purpose.
+
+A new long screen needs both; a new main button on one needs `btn-sticky`.
+
 ## The QR code on the scorecard image
 
 The footer of the saved image carries a QR code that opens the game. It is a picture file of the app, drawn on the canvas with `drawImage`, never generated in the browser.
@@ -288,4 +297,3 @@ The discussion screen (`#screen-timer`) has a small ghost button, `#btn-question
 - **`game/` and `ui/` still know each other.** There are no import cycles between files, but some helpers are shared across the folders in both directions (for example `game/timer.js` calls `ui/render.js` to draw the countdown, and `ui/render.js` reads `game/voting.js`). Only `core/` is kept strictly below them.
 - **Some game logic reads the DOM directly** (for example `ui/setup.js` validates the form and writes settings in one step). Separating parsing from validation would allow more unit tests.
 - **`style-src 'unsafe-inline'`** is still required because a few HTML templates built in JS carry inline `style` attributes. Scripts are locked to `'self'`.
-- **`frame-ancestors` cannot be set** from a `<meta>` CSP, and GitHub Pages does not allow custom headers, so clickjacking protection is not available on that host.

@@ -723,6 +723,25 @@ input:checked + .slider:before { transform: translateX(calc(20px * var(--dir)));
    buttons (38px) and their distance from the bottom (16px), and a little more. */
 #screen-setup { padding-bottom: 64px; }
 
+/* The same on the other long screens (the role cards, the vote, the round result and the final scorecard: each holds a
+   list that grows with the number of players, from about 6 players on). Their last button would lie partly under
+   the round buttons at the end of the page; the room lifts it clear. Not on the short screens (the welcome screen,
+   the timer, the wager, the guess): their room would only make a page scroll that does not have to. */
+#screen-reveal, #screen-vote, #screen-result, #screen-leaderboard { padding-bottom: 64px; }
+
+/* The main button of a long screen stays on the screen while the list above it scrolls ("Start the discussion" under
+   the role cards, "Next round" under the round result, "Save the scorecard image" under the final scorecard), and
+   settles at its own place in the flow at the end. It is the button itself that sticks, with no bar around it (see
+   .sticky-actions for why a bar must not have a background). Its bottom edge is where the start bar's button ends
+   (16px + 56px from the bottom of the screen), so it floats clear above the two round buttons (16px from the
+   bottom, 38px tall). The other buttons of the screen stay at the end of the page: the ones that end something
+   ("End the match", "New match") are not meant to be at hand. */
+.btn-sticky {
+    position: sticky;
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 56px);
+    z-index: 20;
+}
+
 /* The presets of the setup screen: three chips in one row, the active one lit like the other chips, and one line of
    description under them. */
 .setup-presets { margin-bottom: 12px; }
