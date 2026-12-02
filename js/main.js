@@ -17,7 +17,7 @@ import { clearToasts } from './ui/feedback.js';
 import { initHandoffGate } from './ui/handoff.js';
 import { syncLangSwitch } from './ui/langSwitch.js';
 import { clearQuestionIdea } from './ui/questionIdea.js';
-import { renderNameInputs, restoreSavedSetup, syncCheckboxChipVisuals, updateSetupLimitHints } from './ui/setup.js';
+import { renderNameInputs, restoreSavedSetup, syncCheckboxChipVisuals, syncCustomWordsChip, updateSetupLimitHints } from './ui/setup.js';
 import { refreshSetupGroupBadges } from './ui/setupGroups.js';
 import { refreshSetupPresets } from './ui/setupPresets.js';
 import { initTheme } from './ui/theme.js';
@@ -42,6 +42,9 @@ function start() {
     refreshSetupPresets();
 
     renderCustomWordsList();
+
+    // With no custom words the chip is off and dimmed (also when nothing was restored).
+    syncCustomWordsChip();
 
     syncCheckboxChipVisuals('category-chips-container', 'chip-item');
 

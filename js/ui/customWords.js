@@ -4,6 +4,7 @@
 
 import { cleanCustomWord, displayHint, getCustomWords, saveCustomWords } from '../core/storage.js';
 import { showToast } from './feedback.js';
+import { syncCustomWordsChip } from './setup.js';
 import { formatNumber, t, tn } from '../i18n/index.js';
 import { escapeHtml, normalizeWord } from '../utils/text.js';
 
@@ -27,6 +28,8 @@ export function addCustomWordDOM() {
     }
     list.push({ word: w, foolWord: f, hint: h, diff: "medium" });
     saveCustomWords(list);
+    // The new word is meant to be played: the "custom words" topic of the setup screen comes on by itself.
+    syncCustomWordsChip({ tick: true });
     document.getElementById('cust-word').value = '';
     document.getElementById('cust-fool').value = '';
     document.getElementById('cust-hint').value = '';
@@ -38,6 +41,8 @@ function deleteCustomWord(idx) {
     let list = getCustomWords();
     list.splice(idx, 1);
     saveCustomWords(list);
+    // The last word gone: the chip goes off and dims.
+    syncCustomWordsChip();
     renderCustomWordsList();
 }
 
@@ -111,6 +116,7 @@ export function importCustomWordsJSON(inputFile) {
 
                     if (deduplicatedNew.length > 0) {
                         saveCustomWords([...current, ...deduplicatedNew]);
+                        syncCustomWordsChip({ tick: true });
                         renderCustomWordsList();
                         showToast(tn('toast.wordsImported', deduplicatedNew.length, { count: deduplicatedNew.length }));
                     } else {

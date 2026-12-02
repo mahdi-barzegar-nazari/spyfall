@@ -13,7 +13,7 @@ import { renderPlayerDetails } from './results.js';
 import { markIntroDone } from '../core/intro.js';
 import { showToast } from './feedback.js';
 import { getQuickCount, prepareQuickStart, stepQuickCount } from './quickStart.js';
-import { keepOneDifficultyChecked, renderNameInputs, syncCheckboxChipVisuals, updateSetupLimitHints } from './setup.js';
+import { keepOneDifficultyChecked, refuseEmptyCustomChip, renderNameInputs, syncCheckboxChipVisuals, toggleAllCategories, updateSetupLimitHints } from './setup.js';
 import { refreshSetupGroupBadges } from './setupGroups.js';
 import { applySetupPreset, refreshSetupPresets } from './setupPresets.js';
 
@@ -49,7 +49,10 @@ export function bindEvents() {
 
     document.getElementById('btn-info-modal-close').onclick = () => dispatch({type: 'CLOSE_MODAL', payload: 'info-modal'});
 
-    document.getElementById('category-chips-container').addEventListener('change', () => syncCheckboxChipVisuals('category-chips-container', 'chip-item'));
+    document.getElementById('category-chips-container').addEventListener('change', (e) => {
+        refuseEmptyCustomChip(e.target);
+        syncCheckboxChipVisuals('category-chips-container', 'chip-item');
+    });
 
     document.getElementById('hint-chips-container').addEventListener('change', () => syncCheckboxChipVisuals('hint-chips-container', 'hint-chip'));
 
@@ -83,12 +86,7 @@ export function bindEvents() {
         };
     });
 
-    document.getElementById('btn-toggle-all-cats').onclick = () => {
-        const boxes = document.querySelectorAll('input[name="setup-cat"]');
-        const allChecked = Array.from(boxes).every(b => b.checked);
-        boxes.forEach(b => b.checked = !allChecked);
-        syncCheckboxChipVisuals('category-chips-container', 'chip-item');
-    };
+    document.getElementById('btn-toggle-all-cats').onclick = toggleAllCategories;
 
     document.getElementById('setup-players-count').addEventListener('change', () => {
         renderNameInputs(false);

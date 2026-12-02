@@ -6,7 +6,7 @@
 import { BUILT_IN_CATEGORIES, RULES, getMaxSpiesAllowed, normalizeDifficulties, sanitizeSetupSettings } from '../core/config.js';
 import { isMatchInProgress } from '../core/phase.js';
 import { gameState } from '../core/state.js';
-import { isDefaultPlayerNameOfOtherLanguage, loadSavedNames, loadSetupSettings, saveCurrentNames, saveSetupSettings } from '../core/storage.js';
+import { getCustomWords, isDefaultPlayerNameOfOtherLanguage, loadSavedNames, loadSetupSettings, saveCurrentNames, saveSetupSettings } from '../core/storage.js';
 import { flagFieldError, pulseInvalidField, showToast } from './feedback.js';
 import { formatNumber, t, tn } from '../i18n/index.js';
 import { generateId } from '../utils/random.js';
@@ -166,6 +166,8 @@ export function applySetupSettingsToForm(settings) {
     // The same thing bindings.js does when the switch is tapped.
     const voteLimitBox = field('vote-limit-box');
     if (voteLimitBox) voteLimitBox.classList[s.voteLimitEnabled ? 'remove' : 'add']('hidden');
+    // A saved setup may name the custom words although the bank has been emptied since: the chip cannot stay on.
+    syncCustomWordsChip();
     syncCheckboxChipVisuals('category-chips-container', 'chip-item');
     syncCheckboxChipVisuals('difficulty-chips-container', 'chip-item');
     syncCheckboxChipVisuals('hint-chips-container', 'hint-chip');
@@ -312,6 +314,50 @@ export function syncCheckboxChipVisuals(containerId, chipClass) {
         const wrap = cb.closest(`.${chipClass}`);
         if (wrap) wrap.classList.toggle('is-checked', cb.checked);
     });
+}
+
+/**
+ * The "custom words" chip follows the word bank. With words in the bank it is a chip like the others; with none
+ * it has nothing to offer, so it is switched off and dimmed (`is-empty`, `aria-disabled`), and a tap on it only
+ * explains why (`refuseEmptyCustomChip`). `tick` switches it ON when the bank has words: the add and import
+ * actions pass it, so a person who has just added a word finds it already chosen. Without `tick` a chip the
+ * person switched off stays off. Written to the form only, like `applySetupSettingsToForm`.
+ */
+export function syncCustomWordsChip({ tick = false } = {}) {
+    const box = document.querySelector('input[name="setup-cat"][value="custom"]');
+    if (!box) return;
+    const empty = getCustomWords().length === 0;
+    if (empty) box.checked = false;
+    else if (tick) box.checked = true;
+    box.setAttribute('aria-disabled', empty ? 'true' : 'false');
+    const wrap = box.closest('.chip-item');
+    if (wrap) wrap.classList.toggle('is-empty', empty);
+    syncCheckboxChipVisuals('category-chips-container', 'chip-item');
+}
+
+/**
+ * Called when a topic chip changes. Switching ON the custom words while the bank is empty is undone and a short
+ * toast says why (a chip that silently refuses a tap looks broken). Returns true when the change was undone.
+ */
+export function refuseEmptyCustomChip(changed) {
+    if (!changed || changed.value !== 'custom' || !changed.checked) return false;
+    if (getCustomWords().length > 0) return false;
+    changed.checked = false;
+    showToast(t('setup.cat.customEmpty'));
+    return true;
+}
+
+/**
+ * The "all topics" button: when every topic is on, switch them all off, else switch them all on. The custom words
+ * count only while the bank has words: with none that chip cannot be on, and counting it would make "all"
+ * impossible to reach (so an empty bank leaves the nine built-in topics as "all").
+ */
+export function toggleAllCategories() {
+    const empty = getCustomWords().length === 0;
+    const boxes = Array.from(document.querySelectorAll('input[name="setup-cat"]')).filter((box) => !(empty && box.value === 'custom'));
+    const allChecked = boxes.every((box) => box.checked);
+    boxes.forEach((box) => { box.checked = !allChecked; });
+    syncCheckboxChipVisuals('category-chips-container', 'chip-item');
 }
 
 /**

@@ -35,7 +35,7 @@ The game engine runs entirely in the browser with no framework. It ships as nati
 - **Shareable results.** A 9:16 scorecard image is drawn client-side on a `<canvas>`. Its footer carries a QR code that opens the game, so a friend who sees the picture can scan it and play (the code is the app's own file, `assets/qr/spyfall-qr.png`; without room or without the file the image is saved without it).
 - **Round counter.** The result screen of every round says which round it was ("Round 3", in Persian the word for round and a Persian digit), also after you resume a saved match, which brings back the winner, the secret word and the score table of that screen exactly as they were, in the language of the match.
 - **Synthesised audio.** Sound cues come from the Web Audio API, so there are no audio files to download.
-- **2,147 Persian and 1,830 English built-in words**, each bank in 9 categories with difficulty ratings (easy, medium and hard: setup lets you play any mix of them, and the mix only narrows the built-in words: your custom words are always in the pool; the English bank is written for English, not translated from the Persian one, and comes with 28 English side quests), plus a custom word bank you can import and export as JSON.
+- **2,147 Persian and 1,830 English built-in words**, each bank in 9 categories with difficulty ratings (easy, medium and hard: setup lets you play any mix of them, and the mix only narrows the built-in words: your custom words are always in the pool; the English bank is written for English, not translated from the Persian one, and comes with 28 English side quests), plus a custom word bank you can import and export as JSON (a word you add or import switches the "Custom words" topic on by itself; while the bank is empty that topic is off and dimmed).
 - **Persian and English.** Persian is the default; English is one tap away on the welcome screen (see [Switch the language](#switch-the-language)). The whole interface, the scorecard image and the side quests follow the language; each language has its own word bank.
 - **8 themes**, dynamic viewport sizing (`100dvh`) and safe-area padding for edge-to-edge phones. Buttons, chips, switches, cards, the language switch, the title, the play button and the scorecard image all follow the selected theme; only the colours that carry a meaning stay the same in every theme (green / red / amber buttons and badges, the gold, silver and bronze of the podium, the cover-mode screen, the wheel).
 
@@ -68,7 +68,7 @@ npm run preview        # serves ./dist to test real offline caching
 
 ```bash
 npm install            # dev tooling only: ESLint, Prettier, Playwright
-npm test               # 1462 unit tests (built-in node:test, no dependencies)
+npm test               # 1477 unit tests (built-in node:test, no dependencies)
 npx playwright install chromium
 npm run test:e2e       # real-browser tests of the production build: smoke test (incl. offline mode), language switch, the welcome screen's How to play button, the discussion screen's Question idea button, first paint, build line and its long-press reveal, round-result screen after a reload, the setup screen's folding groups and their badges, scorecard image of a 20-player match (with its QR code)
 npm run lint

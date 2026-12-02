@@ -134,6 +134,7 @@ export const fa = {
     'setup.cat.events': 'رویدادها و پدیده‌ها',
     'setup.cat.concepts': 'مفاهیم و علوم',
     'setup.cat.custom': 'کلمات سفارشی',
+    'setup.cat.customEmpty': 'هنوز کلمه‌ی سفارشی ثبت نشده است؛ ابتدا از «بانک کلمات سفارشی» در صفحه‌ی اول کلمه اضافه کنید.',
     'setup.cat.unknown': 'موضوعات بازی',
     'setup.difficulty.label': 'سطح دشواری:',
     'setup.difficulty.easy': 'ساده',

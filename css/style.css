@@ -349,6 +349,11 @@ html.i18n-pending body { visibility: hidden; animation: i18nPendingReveal 0s lin
     border-color: var(--brand-primary);
     background: color-mix(in srgb, var(--brand-primary) 12%, transparent);
 }
+/* The custom-words chip while the word bank is empty: nothing to choose, so it is faded (a tap explains why). */
+.chip-item.is-empty {
+    opacity: 0.5;
+    border-style: dashed;
+}
 .chip-item input[type="checkbox"] {
     accent-color: var(--brand-primary);
     width: 16px;

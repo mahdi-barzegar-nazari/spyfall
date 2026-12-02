@@ -165,6 +165,7 @@ export const en = {
     'setup.cat.events': 'Events',
     'setup.cat.concepts': 'Concepts & science',
     'setup.cat.custom': 'Custom words',
+    'setup.cat.customEmpty': 'No custom words yet. Add some first from “Custom word bank” on the first screen.',
     'setup.cat.unknown': 'Game topic',
     'setup.difficulty.label': 'Difficulty:',
     'setup.difficulty.easy': 'Easy',
