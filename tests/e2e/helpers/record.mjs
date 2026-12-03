@@ -28,6 +28,12 @@ import { fa } from '../../../js/i18n/fa.js';
  * The setup screen's presets block (`#setup-presets`: the title, the three chips and the line under them, and the
  * attributes of the chips and of the row) is left out for the same reason; tests/e2e/setup-presets.test.mjs checks it.
  *
+ * The setup screen's pause-count row (`#setup-pauses-row`: the label, the number box and the line under it, and the
+ * box's value) is left out for the same reason: the Persian text of the screens is compared with a recording made before
+ * the setting existed. The box is taken out of `fields` before the fields are numbered, so the numbers of the other
+ * fields do not move; tests/unit/setup-settings.test.mjs, tests/unit/setup-groups.test.mjs and tests/unit/timer-pause.test.mjs
+ * check the row (no browser test of it exists yet).
+ *
  * The discussion screen's "Question idea" block (`#question-idea`: the button `#btn-question-idea` and the suggested question
  * in `#question-idea-text`) is always left out too, in the text, the text attributes and the lines: the Persian text of the
  * screens is compared with a recording made before the button existed, and the suggested question is a text that changes with
@@ -61,13 +67,13 @@ export async function recordScreen(page, { includeSwitch = false, openGroups = t
         headers.forEach((header) => { header.style.display = 'none'; });
 
         try {
-            const outside = (el) => !el.closest('.install-hint') && !el.closest('#setup-presets') && !el.closest('#btn-how-to-play') && !el.closest('#btn-quick-start') && !el.closest('#quick-start-modal') && !el.closest('#question-idea') && (withSwitch || !el.closest('.lang-switch-wrap'));
+            const outside = (el) => !el.closest('.install-hint') && !el.closest('#setup-presets') && !el.closest('#setup-pauses-row') && !el.closest('#btn-how-to-play') && !el.closest('#btn-quick-start') && !el.closest('#quick-start-modal') && !el.closest('#question-idea') && (withSwitch || !el.closest('.lang-switch-wrap'));
             const labels = withSwitch ? [] : [...document.querySelectorAll('.lang-btn')].map((b) => norm(b.textContent));
             const hintLines = [...document.querySelectorAll('.install-hint span, .install-hint button')].map((el) => norm(el.textContent));
             const buildLine = norm(document.getElementById('build-info')?.textContent ?? '');
             const howToLine = norm(document.getElementById('btn-how-to-play')?.textContent ?? '');
             const quickLine = norm(document.getElementById('btn-quick-start')?.textContent ?? '');
-            const presetLines = Array.from(document.querySelectorAll('#setup-presets, #setup-presets *')).flatMap((el) => (el.children.length === 0 ? [norm(el.textContent)] : [])).filter(Boolean);
+            const presetLines = Array.from(document.querySelectorAll('#setup-presets, #setup-presets *, #setup-pauses-row, #setup-pauses-row *')).flatMap((el) => (el.children.length === 0 ? [norm(el.textContent)] : [])).filter(Boolean);
             const ideaLines = ['btn-question-idea', 'question-idea-text'].map((id) => norm(document.getElementById(id)?.textContent ?? ''));
             const main = document.getElementById('main-content-root');
 
@@ -84,7 +90,7 @@ export async function recordScreen(page, { includeSwitch = false, openGroups = t
                 }
             }
 
-            const fields = [...main.querySelectorAll('input[type="text"]')].map((el, i) => `${el.id || 'input'}#${i}=${el.value}`);
+            const fields = [...main.querySelectorAll('input[type="text"]')].filter((el) => !el.closest('#setup-pauses-row')).map((el, i) => `${el.id || 'input'}#${i}=${el.value}`);
             const selects = [...main.querySelectorAll('select')].map((el) => `${el.id}: ${[...el.options].map((o) => norm(o.textContent)).join(' | ')}`);
             const meta = document.querySelector('meta[name="description"]');
 

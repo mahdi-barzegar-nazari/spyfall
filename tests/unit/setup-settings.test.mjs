@@ -74,6 +74,7 @@ const NON_DEFAULT = {
     sudden: true,
     voteLimitEnabled: true,
     maxVotes: 6,
+    pausesPerRound: 4,
     roleRevealConfirm: false,
     voteConfirm: true,
     quickVoting: true,
@@ -101,7 +102,7 @@ const TOGGLE_IDS = {
     spyLastChance: 'toggle-last-chance',
     allSpies: 'toggle-all-spies'
 };
-const FIELD_IDS = ['setup-players-count', 'setup-spies-count', 'setup-timer', 'setup-max-votes', 'setup-reveal-mode'];
+const FIELD_IDS = ['setup-players-count', 'setup-spies-count', 'setup-timer', 'setup-max-votes', 'setup-pauses', 'setup-reveal-mode'];
 const CHIP_GROUPS = [
     { name: 'setup-cat', values: CATEGORY_IDS, container: 'category-chips-container' },
     { name: 'setup-diff', values: DIFFICULTY_LEVELS, container: 'difficulty-chips-container' },
@@ -147,7 +148,8 @@ function readForm() {
         diff: ticked('setup-diff'),
         revealHold: env.el('setup-reveal-mode').value === 'hold',
         hints: ticked('setup-hint'),
-        maxVotes: Number(env.el('setup-max-votes').value)
+        maxVotes: Number(env.el('setup-max-votes').value),
+        pausesPerRound: Number(env.el('setup-pauses').value)
     };
     for (const [key, id] of Object.entries(TOGGLE_IDS)) settings[key] = env.el(id).checked;
     return Object.fromEntries(KEYS.map((key) => [key, settings[key]]));
@@ -217,6 +219,7 @@ describe('defaultSetupSettings', () => {
             sudden: false,
             voteLimitEnabled: false,
             maxVotes: 2,
+            pausesPerRound: 2,
             roleRevealConfirm: true,
             voteConfirm: false,
             quickVoting: false,
@@ -269,6 +272,7 @@ describe('the ids the validator accepts match the page and the data', () => {
         assert.equal(byId('setup-spies-count').attrs.value, String(defaults.spiesCount));
         assert.equal(byId('setup-timer').attrs.value, String(defaults.timerMin));
         assert.equal(byId('setup-max-votes').attrs.value, String(defaults.maxVotes));
+        assert.equal(byId('setup-pauses').attrs.value, String(defaults.pausesPerRound));
         for (const [key, id] of Object.entries(TOGGLE_IDS)) {
             assert.equal('checked' in byId(id).attrs, defaults[key], `${id} is ${defaults[key] ? 'on' : 'off'} in the page`);
         }
@@ -314,7 +318,8 @@ describe('sanitizeSetupSettings: the numbers', () => {
     const numberCases = [
         { key: 'playersCount', range: RULES.players, fallback: 4 },
         { key: 'timerMin', range: RULES.timerMinutes, fallback: 4 },
-        { key: 'maxVotes', range: RULES.emergencyVotes, fallback: 2 }
+        { key: 'maxVotes', range: RULES.emergencyVotes, fallback: 2 },
+        { key: 'pausesPerRound', range: RULES.timerPauses, fallback: 2 }
     ];
     for (const { key, range, fallback } of numberCases) {
         it(`${key}: a whole number in range is kept, outside it is clamped to the nearest limit`, () => {
@@ -723,13 +728,16 @@ describe('validateAndSaveSettings: saving the setup', () => {
         assert.deepEqual(storedRecord().settings, settingsWith({ timerMin: 12, wager: true }));
     });
 
-    it('writes nothing when the validation fails (players, spies, timer, emergency votes, an empty or a repeated name)', () => {
+    it('writes nothing when the validation fails (players, spies, timer, emergency votes, pauses, an empty or a repeated name)', () => {
         const fails = [
             ['players too few', () => { applySetupSettingsToForm(defaultSetupSettings()); env.el('setup-players-count').value = '2'; readyToValidate(); }],
             ['players too many', () => { applySetupSettingsToForm(defaultSetupSettings()); env.el('setup-players-count').value = '21'; readyToValidate(); }],
             ['spies too many', () => { applySetupSettingsToForm(defaultSetupSettings()); env.el('setup-spies-count').value = '2'; readyToValidate(); }],
             ['timer out of range', () => { applySetupSettingsToForm(defaultSetupSettings()); env.el('setup-timer').value = '16'; readyToValidate(); }],
             ['emergency votes out of range', () => { applySetupSettingsToForm(settingsWith({ voteLimitEnabled: true })); env.el('setup-max-votes').value = '11'; readyToValidate(); }],
+            ['pauses out of range', () => { applySetupSettingsToForm(defaultSetupSettings()); env.el('setup-pauses').value = '6'; readyToValidate(); }],
+            ['pauses not a number', () => { applySetupSettingsToForm(defaultSetupSettings()); env.el('setup-pauses').value = 'x'; readyToValidate(); }],
+            ['pauses empty', () => { applySetupSettingsToForm(defaultSetupSettings()); env.el('setup-pauses').value = ''; readyToValidate(); }],
             ['an empty name', () => { applySetupSettingsToForm(defaultSetupSettings()); readyToValidate(['Ali', '', 'Cyrus', 'Dara']); }],
             ['a repeated name', () => { applySetupSettingsToForm(defaultSetupSettings()); readyToValidate(['Ali', 'Bita', 'Ali', 'Dara']); }]
         ];
@@ -797,8 +805,8 @@ describe('applySetupSettingsToForm', () => {
     it('writes the numbers as plain digits', () => {
         applySetupSettingsToForm(NON_DEFAULT);
         assert.deepEqual(
-            ['setup-players-count', 'setup-spies-count', 'setup-timer', 'setup-max-votes'].map((id) => env.el(id).value),
-            ['9', '3', '11', '6']
+            ['setup-players-count', 'setup-spies-count', 'setup-timer', 'setup-max-votes', 'setup-pauses'].map((id) => env.el(id).value),
+            ['9', '3', '11', '6', '4']
         );
     });
 

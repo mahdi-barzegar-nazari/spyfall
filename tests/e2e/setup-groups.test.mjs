@@ -61,7 +61,7 @@ const CHOSEN = {
     cats: ['jobs', 'sports', 'events'], diff: ['medium', 'hard'],
     revealHold: true, hints: ['category', 'first_letter'],
     fool: true, knownSpies: true, director: true, quests: true,
-    wager: true, sudden: true, voteLimitEnabled: true, maxVotes: 5,
+    wager: true, sudden: true, voteLimitEnabled: true, maxVotes: 5, pausesPerRound: 3,
     roleRevealConfirm: false, voteConfirm: true, quickVoting: true, spyLastChance: false
 };
 const DEFAULTS = defaultSetupSettings();
@@ -132,6 +132,7 @@ const readForm = (page) =>
             fool: box('toggle-fool'), detective: box('toggle-detective'), knownSpies: box('toggle-known'), director: box('toggle-director'),
             oneword: box('toggle-oneword'), quests: box('toggle-quests'), wager: box('toggle-wager'), sudden: box('toggle-sudden'),
             voteLimitEnabled: box('toggle-limit'), maxVotes: Number(document.getElementById('setup-max-votes').value),
+            pausesPerRound: Number(document.getElementById('setup-pauses').value),
             roleRevealConfirm: box('toggle-role-reveal-confirm'), voteConfirm: box('toggle-vote-confirm'), quickVoting: box('toggle-quick-voting'),
             spyLastChance: box('toggle-last-chance')
         };
@@ -162,6 +163,7 @@ async function chooseSetup(page, want) {
     const ids = { fool: 'toggle-fool', detective: 'toggle-detective', knownSpies: 'toggle-known', director: 'toggle-director', oneword: 'toggle-oneword', quests: 'toggle-quests', wager: 'toggle-wager', sudden: 'toggle-sudden', voteLimitEnabled: 'toggle-limit', roleRevealConfirm: 'toggle-role-reveal-confirm', voteConfirm: 'toggle-vote-confirm', quickVoting: 'toggle-quick-voting', spyLastChance: 'toggle-last-chance', allSpies: 'toggle-all-spies' };
     for (const [key, id] of Object.entries(ids)) if (want[key] !== DEFAULTS[key]) await tapSwitch(page, id);
     if (want.voteLimitEnabled) await typeNumber(page, 'setup-max-votes', want.maxVotes);
+    await typeNumber(page, 'setup-pauses', want.pausesPerRound);
 }
 
 async function revealAll(page, players) {

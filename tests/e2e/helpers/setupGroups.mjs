@@ -10,7 +10,7 @@
 
 export const GROUP_IDS = ['roles', 'discussion', 'stakes', 'speed'];
 
-/** The 14 switches and selects of the groups (by element id), plus the vote-limit number box, each with its group. */
+/** The 14 switches and selects of the groups (by element id), plus the two number boxes (vote limit, pauses), each with its group. */
 export const GROUP_OF_CONTROL = {
     'toggle-detective': 'roles',
     'toggle-known': 'roles',
@@ -21,6 +21,7 @@ export const GROUP_OF_CONTROL = {
     'toggle-quests': 'discussion',
     'toggle-limit': 'discussion',
     'setup-max-votes': 'discussion',
+    'setup-pauses': 'discussion',
     'toggle-wager': 'stakes',
     'toggle-sudden': 'stakes',
     'toggle-last-chance': 'stakes',

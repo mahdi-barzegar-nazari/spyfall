@@ -20,6 +20,7 @@ export function validateAndSaveSettings() {
     let timerMinutes = parseInt(toLatinDigits(document.getElementById('setup-timer').value), 10);
     let isVoteLimitEnabled = document.getElementById('toggle-limit').checked;
     let maxV = parseInt(toLatinDigits(document.getElementById('setup-max-votes').value), 10);
+    const pauses = parseInt(toLatinDigits(document.getElementById('setup-pauses').value), 10);
     let isFool = document.getElementById('toggle-fool').checked;
     let isDetective = document.getElementById('toggle-detective').checked;
 
@@ -47,6 +48,12 @@ export function validateAndSaveSettings() {
         return false;
     }
     if (!isVoteLimitEnabled || isNaN(maxV)) maxV = 2;
+
+    // Always on screen (unlike the emergency-vote box), so it is always checked. 0 is a valid choice: no pause button.
+    if (isNaN(pauses) || pauses < RULES.timerPauses.min || pauses > RULES.timerPauses.max) {
+        flagFieldError('setup-pauses', t('setup.error.pauses', { min: formatNumber(RULES.timerPauses.min), max: formatNumber(RULES.timerPauses.max) }));
+        return false;
+    }
 
     let totalSpecialRoles = s + (isFool ? 1 : 0) + (isDetective ? 1 : 0);
     if (c < totalSpecialRoles) {
@@ -94,6 +101,7 @@ export function validateAndSaveSettings() {
         sudden: document.getElementById('toggle-sudden').checked,
         voteLimitEnabled: document.getElementById('toggle-limit').checked,
         maxVotes: maxV,
+        pausesPerRound: pauses,
         roleRevealConfirm: document.getElementById('toggle-role-reveal-confirm').checked,
         voteConfirm: document.getElementById('toggle-vote-confirm').checked,
         quickVoting: document.getElementById('toggle-quick-voting').checked,
@@ -153,6 +161,7 @@ export function applySetupSettingsToForm(settings) {
     field('setup-spies-count').value = String(s.spiesCount);
     field('setup-timer').value = String(s.timerMin);
     field('setup-max-votes').value = String(s.maxVotes);
+    field('setup-pauses').value = String(s.pausesPerRound);
     field('setup-reveal-mode').value = s.revealHold ? 'hold' : 'click';
 
     tickChips('setup-cat', s.cats);
@@ -227,6 +236,9 @@ export function updateSetupLimitHints() {
 
     const maxVotesHint = document.getElementById('maxvotes-limit-hint');
     if (maxVotesHint) maxVotesHint.textContent = t('setup.limit.maxVotes', { min: formatNumber(RULES.emergencyVotes.min), max: formatNumber(RULES.emergencyVotes.max) });
+
+    const pausesHint = document.getElementById('pauses-limit-hint');
+    if (pausesHint) pausesHint.textContent = t('setup.limit.pauses', { min: formatNumber(RULES.timerPauses.min), max: formatNumber(RULES.timerPauses.max) });
 
     const spiesHint = document.getElementById('spies-limit-hint');
     if (spiesHint) {

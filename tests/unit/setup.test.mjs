@@ -52,6 +52,7 @@ function fillForm(on = [], levels = ['easy', 'medium', 'hard']) {
         'setup-spies-count': '1',
         'setup-timer': '4',
         'setup-max-votes': '2',
+        'setup-pauses': '2',
         'setup-reveal-mode': 'tap'
     };
     for (const [id, value] of Object.entries(values)) env.el(id).value = value;

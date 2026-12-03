@@ -203,6 +203,7 @@ describe('the groups in index.html', () => {
             'toggle-last-chance', 'toggle-role-reveal-confirm'
         ].sort());
         assert.equal(byId('setup-max-votes').attrs.value, '2');
+        assert.equal(byId('setup-pauses').attrs.value, '2', 'two pauses a round, as before the setting existed');
         assert.ok(!elementChildren(byId('setup-reveal-mode')).some((o) => 'selected' in o.attrs));
     });
 });
@@ -362,7 +363,9 @@ describe('what each badge counts (js/ui/setupGroups.js)', () => {
             }
         }
         const expected = { ...GROUP_OF_CONTROL, 'chips:setup-hint': HINT_CHIPS_GROUP };
+        // The two number boxes are fields, not switches: no badge counts them.
         delete expected['setup-max-votes'];
+        delete expected['setup-pauses'];
         assert.deepEqual(counted, expected);
     });
 

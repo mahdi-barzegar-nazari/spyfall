@@ -83,7 +83,8 @@ const readSetup = (page) =>
                 diff: ticked('setup-diff'),
                 revealHold: document.getElementById('setup-reveal-mode').value === 'hold',
                 hints: ticked('setup-hint'),
-                maxVotes: Number(document.getElementById('setup-max-votes').value)
+                maxVotes: Number(document.getElementById('setup-max-votes').value),
+                pausesPerRound: Number(document.getElementById('setup-pauses').value)
             };
             for (const [key, id] of Object.entries(toggles)) shown[key] = document.getElementById(id).checked;
             return Object.fromEntries(keys.map((key) => [key, shown[key]]));
@@ -130,6 +131,7 @@ async function chooseSetup(page, want) {
     const defaults = defaultSetupSettings();
     for (const [key, id] of Object.entries(TOGGLES)) if (want[key] !== defaults[key]) await tapSwitch(page, id);
     if (want.voteLimitEnabled) await typeNumber(page, 'setup-max-votes', want.maxVotes);
+    await typeNumber(page, 'setup-pauses', want.pausesPerRound);
 }
 
 /** A setup that differs from the defaults in every field and starts with 6 players. */
@@ -151,6 +153,7 @@ const CHOSEN = {
     sudden: true,
     voteLimitEnabled: true,
     maxVotes: 5,
+    pausesPerRound: 3,
     roleRevealConfirm: false,
     voteConfirm: true,
     quickVoting: true,
@@ -227,6 +230,7 @@ describe('remembering the match settings (production build)', () => {
             assert.equal(await page.locator('#name-inputs-container input').first().inputValue(), 'Zahra');
             assert.equal(await page.isVisible('#vote-limit-box'), true);
             assert.equal(await page.locator('#setup-max-votes').inputValue(), '5');
+            assert.equal(await page.locator('#setup-pauses').inputValue(), '3');
         });
     });
 

@@ -21,7 +21,7 @@ const TOGGLE_IDS = [
     'toggle-wager', 'toggle-sudden', 'toggle-limit', 'toggle-role-reveal-confirm', 'toggle-vote-confirm',
     'toggle-quick-voting', 'toggle-last-chance', 'toggle-all-spies'
 ];
-const FIELD_IDS = ['setup-players-count', 'setup-spies-count', 'setup-timer', 'setup-max-votes', 'setup-reveal-mode'];
+const FIELD_IDS = ['setup-players-count', 'setup-spies-count', 'setup-timer', 'setup-max-votes', 'setup-pauses', 'setup-reveal-mode'];
 const CHIP_GROUPS = [
     { name: 'setup-cat', values: CATEGORY_IDS, container: 'category-chips-container' },
     { name: 'setup-diff', values: DIFFICULTY_LEVELS, container: 'difficulty-chips-container' },

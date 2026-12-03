@@ -27,7 +27,7 @@ The game engine runs entirely in the browser with no framework. It ships as nati
 ## Features
 
 - **Pass-and-play privacy.** A hand-off gate names who should hold the phone before any secret is shown, and a floating **Cover Mode** (حالت پوشش) hides the screen instantly if someone peeks.
-- **Roles and modifiers.** Spies (1 to 5), Detective, Fool, known-spy networks, secret side quests, one-word rounds, a question director, sudden death, a last-chance word guess for a caught spy (optional, on by default; a correct guess pays 1 to 3 points by word difficulty), player wagers, an optional surprise round in which everyone is a spy, and a pause button for the countdown (twice per round). A "Quick start" button on the welcome screen asks only how many people play and starts at once. Three ready-made styles (classic, party, competitive) set the advanced options with one tap. A new player is shown a three-step intro on the first few visits.
+- **Roles and modifiers.** Spies (1 to 5), Detective, Fool, known-spy networks, secret side quests, one-word rounds, a question director, sudden death, a last-chance word guess for a caught spy (optional, on by default; a correct guess pays 1 to 3 points by word difficulty), player wagers, an optional surprise round in which everyone is a spy, and a pause button for the countdown (twice per round by default; the setup changes it from 0 to 5, and 0 leaves the button out). A "Quick start" button on the welcome screen asks only how many people play and starts at once. Three ready-made styles (classic, party, competitive) set the advanced options with one tap. A new player is shown a three-step intro on the first few visits.
 - **Fair tie-breaking.** Tied votes are settled by a spinning SVG wheel backed by a crypto-random pick, plus a hidden scoring tie-breaker so shared ranks are rare.
 - **Crash-safe.** The match and the exact seconds left on the timer are saved to `localStorage`. Reload or background the app and you can resume.
 - **Remembers your setup.** The players count, spies, timer, categories, difficulty and the other setup options of the last match you started come back the next time you open the app (the player names were already saved). A resumed match keeps its own settings.
@@ -68,7 +68,7 @@ npm run preview        # serves ./dist to test real offline caching
 
 ```bash
 npm install            # dev tooling only: ESLint, Prettier, Playwright
-npm test               # 1477 unit tests (built-in node:test, no dependencies)
+npm test               # 1492 unit tests (built-in node:test, no dependencies)
 npx playwright install chromium
 npm run test:e2e       # real-browser tests of the production build: smoke test (incl. offline mode), language switch, the welcome screen's How to play button, the discussion screen's Question idea button, first paint, build line and its long-press reveal, round-result screen after a reload, the setup screen's folding groups and their badges, scorecard image of a 20-player match (with its QR code)
 npm run lint

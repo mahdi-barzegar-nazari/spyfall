@@ -6,7 +6,11 @@ export const VALID_PHASES = new Set([
     'welcome', 'setup', 'reveal', 'timer', 'vote', 'wager', 'guess', 'result', 'leaderboard'
 ]);
 
-/** How many times the discussion countdown of one round may be paused by hand (the pause button on the timer screen). */
+/**
+ * How many times the discussion countdown of one round may be paused by hand (the pause button on the timer screen)
+ * when the setup does not say otherwise: the default of the setting `pausesPerRound`, which the setup screen lets a
+ * player change from `RULES.timerPauses.min` to `RULES.timerPauses.max` (see `getPausesPerRound`).
+ */
 export const TIMER_PAUSES_PER_ROUND = 2;
 
 /**
@@ -29,8 +33,21 @@ export const RULES = {
     players: { min: 3, max: 20 },
     spies: { min: 1, max: 5 },
     timerMinutes: { min: 1, max: 15 },
-    emergencyVotes: { min: 1, max: 10 }
+    emergencyVotes: { min: 1, max: 10 },
+    // Pauses of the countdown per round. 0 is allowed: it means "no pause button" for that match.
+    timerPauses: { min: 0, max: 5 }
 };
+
+/**
+ * The pause limit of a match: `settings.pausesPerRound` when it is a whole number inside `RULES.timerPauses`,
+ * else the default (`TIMER_PAUSES_PER_ROUND`). A match saved before the setting existed has no such field, so it
+ * keeps the limit it always had, and a damaged value can never give a round unlimited pauses.
+ */
+export function getPausesPerRound(settings) {
+    const value = settings ? settings.pausesPerRound : undefined;
+    const inRange = Number.isInteger(value) && value >= RULES.timerPauses.min && value <= RULES.timerPauses.max;
+    return inRange ? value : TIMER_PAUSES_PER_ROUND;
+}
 
 // Standard deduction-game ratio: citizens must always outnumber spies,
 // so spies stay < players / 2 (e.g. 3 players → max 1 spy, not 2).
@@ -111,7 +128,7 @@ export function defaultSetupSettings() {
         playersCount: 4, spiesCount: 1, timerMin: 4, cats: [...BUILT_IN_CATEGORIES], diff: [...DIFFICULTY_LEVELS],
         revealHold: false, hints: ['related_word'], fool: false, detective: false,
         knownSpies: false, director: false, oneword: false, quests: false,
-        wager: false, sudden: false, voteLimitEnabled: false, maxVotes: 2,
+        wager: false, sudden: false, voteLimitEnabled: false, maxVotes: 2, pausesPerRound: TIMER_PAUSES_PER_ROUND,
         roleRevealConfirm: true, voteConfirm: false, quickVoting: false,
         spyLastChance: true, allSpies: false
     };
@@ -145,7 +162,7 @@ function pickKnownIds(value, allowed, fallback) {
  * that field and never disturbs the others:
  *
  *   - a number must be a whole number, else it is the default; a whole number outside `RULES` is clamped to
- *     the nearest limit (players 3 to 20, timer 1 to 15 minutes, emergency votes 1 to 10);
+ *     the nearest limit (players 3 to 20, timer 1 to 15 minutes, emergency votes 1 to 10, pauses 0 to 5);
  *   - spies are clamped to 1 and `getMaxSpiesAllowed(players)`, for the players count that was just settled;
  *   - each switch must be a real boolean, else it is that switch's default;
  *   - categories and hints: the unknown ids are dropped, the rest are kept once each in the order of the
@@ -170,7 +187,8 @@ export function sanitizeSetupSettings(raw) {
         cats: pickKnownIds(read('cats'), CATEGORY_IDS, defaults.cats),
         diff: normalizeDifficulties(read('diff')),
         hints: pickKnownIds(read('hints'), HINT_TYPES, defaults.hints),
-        maxVotes: clampWhole(read('maxVotes'), RULES.emergencyVotes, defaults.maxVotes)
+        maxVotes: clampWhole(read('maxVotes'), RULES.emergencyVotes, defaults.maxVotes),
+        pausesPerRound: clampWhole(read('pausesPerRound'), RULES.timerPauses, defaults.pausesPerRound)
     };
     for (const key of BOOLEAN_SETTINGS) {
         const value = read(key);

@@ -6,7 +6,7 @@
  * only through that port, which is what keeps `core/`, `game/` and `ui/` free of import cycles.
  */
 
-import { TIMER_PAUSES_PER_ROUND, VALID_PHASES } from '../core/config.js';
+import { VALID_PHASES, getPausesPerRound } from '../core/config.js';
 import { dispatch } from '../core/dispatch.js';
 import { recordMatchStarted } from '../core/intro.js';
 import { commitState, isMatchInProgress, setPhase } from '../core/phase.js';
@@ -163,9 +163,9 @@ export function handleAction(action) {
             break;
 
         case 'PAUSE_TIMER':
-            // Only a running countdown can be paused, and only a few times a round, so a pause cannot be used to stall.
+            // Only a running countdown can be paused, and only as often as the setup allows (2 unless changed), so a pause cannot be used to stall.
             if (gameState.phase !== 'timer' || !gameState.timer.running) return;
-            if ((gameState.timer.pausesUsed || 0) >= TIMER_PAUSES_PER_ROUND) return;
+            if ((gameState.timer.pausesUsed || 0) >= getPausesPerRound(gameState.settings)) return;
             pauseTimer(true);
             gameState.timer.manualPause = true;
             gameState.timer.pausesUsed = (gameState.timer.pausesUsed || 0) + 1;

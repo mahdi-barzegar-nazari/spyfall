@@ -2,7 +2,7 @@
  * Screen rendering driven by gameState.phase, plus the role card content.
  */
 
-import { TIMER_PAUSES_PER_ROUND } from '../core/config.js';
+import { getPausesPerRound } from '../core/config.js';
 import { dispatch } from '../core/dispatch.js';
 import { gameState, hostSecretState, session } from '../core/state.js';
 import { comparePlayersForRank, getRankedStandings } from '../game/ranking.js';
@@ -94,8 +94,11 @@ export function renderUI() {
         const btnEmergency = document.getElementById('btn-emergency-vote');
         const paused = gameState.timer.manualPause === true;
         btnEmergency.disabled = (gameState.settings.voteLimitEnabled && gameState.vote.limit <= 0) || paused;
-        const pausesLeft = Math.max(0, TIMER_PAUSES_PER_ROUND - (gameState.timer.pausesUsed || 0));
+        const pausesAllowed = getPausesPerRound(gameState.settings);
+        const pausesLeft = Math.max(0, pausesAllowed - (gameState.timer.pausesUsed || 0));
         const btnPause = document.getElementById('btn-pause-timer');
+        // A match set to 0 pauses has no pause button at all (one that is always "none left" would only be noise).
+        btnPause.classList.toggle('hidden', pausesAllowed === 0);
         btnPause.textContent = paused ? t('timer.resume') : (pausesLeft > 0 ? t('timer.pause', { left: pausesLeft }) : t('timer.pause.none'));
         btnPause.disabled = !paused && pausesLeft <= 0;
         document.getElementById('timer-paused-note').classList.toggle('hidden', !paused);
