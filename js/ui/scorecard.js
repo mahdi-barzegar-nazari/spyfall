@@ -137,6 +137,151 @@ function drawBackground(ctx, layout, accent) {
     ctx.restore();
 }
 
+// The colours of the image already follow the theme; this is the second thing that does: a faint pattern behind
+// everything, one for each theme, so two images saved in two themes differ in shape too, not only in colour. A
+// pattern is made of lines, arcs and dots in the theme's own colours at a very low alpha (most are about 0.1, and none is above 0.25),
+// drawn right after the background, so the names, scores, medals and the QR card are painted over it and stay
+// as readable and as scannable as before. Nothing moves: the layout does not know about it.
+export const SCORECARD_THEME_MOTIFS = {
+    default: 'dots',
+    noir: 'blinds',
+    classic: 'frame',
+    emerald: 'lattice',
+    crimson: 'rays',
+    sunset: 'arcs',
+    cyber: 'grid',
+    ocean: 'waves'
+};
+
+// Each pattern is drawn inside the canvas (the clip) and is the same for every call: no randomness, so saving the
+// same match twice gives the same image. The two patterns that lean to one side (blinds, waves) are mirrored in
+// a left-to-right language, like the columns of the list.
+const MOTIF_DRAWERS = {
+    dots(ctx, { width, height }, accent) {
+        ctx.fillStyle = hexWithAlpha(accent.text, 0.1);
+        ctx.beginPath();
+        for (let y = 24; y < height; y += 36) {
+            for (let x = 18; x < width; x += 36) {
+                ctx.moveTo(x + 1.6, y);
+                ctx.arc(x, y, 1.6, 0, Math.PI * 2);
+            }
+        }
+        ctx.fill();
+    },
+    blinds(ctx, { width, height }, accent, flip) {
+        ctx.strokeStyle = hexWithAlpha(accent.primary, 0.055);
+        ctx.lineWidth = 14;
+        const lean = height * 0.3;
+        ctx.beginPath();
+        for (let x = -lean; x < width + lean; x += 58) {
+            ctx.moveTo(flip(x), 0);
+            ctx.lineTo(flip(x + lean), height);
+        }
+        ctx.stroke();
+    },
+    frame(ctx, { width, height }, accent) {
+        [[8, 1.6, 0.22], [13, 1, 0.12]].forEach(([inset, line, alpha]) => {
+            ctx.strokeStyle = hexWithAlpha(accent.primary, alpha);
+            ctx.lineWidth = line;
+            drawRoundedRectPath(ctx, inset, inset, width - inset * 2, height - inset * 2, 18);
+            ctx.stroke();
+        });
+        ctx.fillStyle = hexWithAlpha(accent.primary, 0.25);
+        [[8, 8], [width - 8, 8], [8, height - 8], [width - 8, height - 8]].forEach(([x, y]) => {
+            ctx.beginPath();
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    },
+    lattice(ctx, { width, height }, accent) {
+        ctx.strokeStyle = hexWithAlpha(accent.secondary, 0.1);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let x = -height; x < width; x += 56) {
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x + height, height);
+            ctx.moveTo(x + height, 0);
+            ctx.lineTo(x, height);
+        }
+        ctx.stroke();
+    },
+    rays(ctx, { width, height }, accent) {
+        const cx = width / 2;
+        const originY = -40;
+        const reach = height * 1.6;
+        const wedges = 18;
+        const from = Math.PI * 0.14;
+        const sweep = Math.PI * 0.72;
+        ctx.fillStyle = hexWithAlpha(accent.primary, 0.05);
+        for (let i = 0; i < wedges; i += 2) {
+            const a1 = from + (sweep * i) / wedges;
+            const a2 = from + (sweep * (i + 1)) / wedges;
+            ctx.beginPath();
+            ctx.moveTo(cx, originY);
+            ctx.lineTo(cx + reach * Math.cos(a1), originY + reach * Math.sin(a1));
+            ctx.lineTo(cx + reach * Math.cos(a2), originY + reach * Math.sin(a2));
+            ctx.closePath();
+            ctx.fill();
+        }
+    },
+    arcs(ctx, { width, height }, accent) {
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 7; i++) {
+            ctx.strokeStyle = hexWithAlpha(i % 2 === 0 ? accent.secondary : accent.primary, 0.12);
+            ctx.beginPath();
+            ctx.arc(width / 2, height + 70, 230 + i * 84, Math.PI, Math.PI * 2);
+            ctx.stroke();
+        }
+    },
+    grid(ctx, { width, height }, accent) {
+        const step = 48;
+        let n = 0;
+        for (let x = step; x < width; x += step, n++) {
+            ctx.strokeStyle = hexWithAlpha(n % 4 === 3 ? accent.primary : accent.secondary, n % 4 === 3 ? 0.11 : 0.07);
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, height);
+            ctx.stroke();
+        }
+        n = 0;
+        for (let y = step; y < height; y += step, n++) {
+            ctx.strokeStyle = hexWithAlpha(n % 4 === 3 ? accent.primary : accent.secondary, n % 4 === 3 ? 0.11 : 0.07);
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(width, y);
+            ctx.stroke();
+        }
+    },
+    waves(ctx, { width, height }, accent, flip) {
+        ctx.lineWidth = 2;
+        let n = 0;
+        for (let y0 = 40; y0 < height; y0 += 64, n++) {
+            ctx.strokeStyle = hexWithAlpha(n % 2 === 0 ? accent.primary : accent.secondary, 0.1);
+            ctx.beginPath();
+            for (let x = 0; x <= width; x += 12) {
+                const y = y0 + 7 * Math.sin((x / width) * Math.PI * 6 + n * 0.9);
+                if (x === 0) ctx.moveTo(flip(x), y);
+                else ctx.lineTo(flip(x), y);
+            }
+            ctx.stroke();
+        }
+    }
+};
+
+/** Draw the pattern of `themeName` (an unknown name gets the default theme's, like its colours do). */
+export function drawThemeMotif(ctx, layout, accent, themeName, direction) {
+    const motif = MOTIF_DRAWERS[SCORECARD_THEME_MOTIFS[themeName] || SCORECARD_THEME_MOTIFS.default];
+    const flip = direction === 'ltr' ? (x) => layout.width - x : (x) => x;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, layout.width, layout.height);
+    ctx.clip();
+    motif(ctx, layout, accent, flip);
+    ctx.restore();
+}
+
 // Sparkle accents — a few in the header band, plus a scattering down the
 // side margins so the taller fixed canvas never looks half-empty when
 // there are only a few players.
@@ -399,6 +544,7 @@ export function exportScorecardImage({ loadQr = loadScorecardQr } = {}) {
         ctx.scale(dpr, dpr);
 
         drawBackground(ctx, layout, accent);
+        drawThemeMotif(ctx, layout, accent, themeName, direction);
         drawSparkles(ctx, layout, accent);
 
         const dateStr = formatDate(new Date());
