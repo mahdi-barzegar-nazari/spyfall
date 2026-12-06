@@ -42,7 +42,7 @@ function discussion() {
 }
 
 describe('PAUSE_TIMER', () => {
-    it('stops the countdown, keeps the seconds, and makes no sound', () => {
+    it('stops the countdown, keeps the seconds, and sounds no siren (a soft pause sound only)', () => {
         discussion();
         assert.equal(remaining(), 110);
         pause();

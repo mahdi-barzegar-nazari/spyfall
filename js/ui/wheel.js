@@ -4,9 +4,10 @@
 
 import { dispatch } from '../core/dispatch.js';
 import { gameState } from '../core/state.js';
-import { playCardFlip } from '../platform/audio.js';
+import { playCardFlip, playEffect } from '../platform/audio.js';
 import { getRandomCryptoInt } from '../utils/random.js';
 import { formatList, t, tHtml, isolate } from '../i18n/index.js';
+import { WHEEL_SPIN_CURVE, WHEEL_SPIN_SECONDS, wheelTickTimes } from './wheelTicks.js';
 
 let elimRevealTimeoutId = null;
 
@@ -29,7 +30,8 @@ export function showEliminationReveal(player, wasSpy, note, onDone) {
         noteEl.textContent = note || t('elim.note.wrong');
     }
 
-    playCardFlip();
+    // The role of the eliminated player is on the screen for everyone: a spy caught rises, an innocent falls.
+    playEffect(wasSpy ? 'caught' : 'wrong');
     dispatch({type: 'OPEN_MODAL', payload: 'elimination-reveal'});
 
     const btnContinue = document.getElementById('btn-elim-continue');
@@ -123,8 +125,10 @@ function spinWheel(names, winnerIndex, onDone) {
     setTimeout(finishSpin, 4200);
 
     requestAnimationFrame(() => {
-        needle.style.transition = 'transform 3.4s cubic-bezier(0.22, 0.61, 0.18, 1)';
+        needle.style.transition = `transform ${WHEEL_SPIN_SECONDS}s cubic-bezier(${WHEEL_SPIN_CURVE.join(', ')})`;
         needle.style.transform = `rotate(${finalDeg}deg)`;
+        // A click each time the needle passes a slice line, timed from the same curve (ui/wheelTicks.js).
+        playEffect('tick', wheelTickTimes(finalDeg, segAngle));
     });
 }
 

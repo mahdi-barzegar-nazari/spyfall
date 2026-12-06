@@ -5,6 +5,7 @@
 import { dispatch } from '../core/dispatch.js';
 import { commitState } from '../core/phase.js';
 import { gameState, hostSecretState } from '../core/state.js';
+import { playEffect } from '../platform/audio.js';
 import { t, tn } from '../i18n/index.js';
 import { showToast } from '../ui/feedback.js';
 import { runTieBreakerWheel } from '../ui/wheel.js';
@@ -32,6 +33,8 @@ export function handleLocalVote(suspectId) {
 
     hostSecretState.votesCast[currentVoter.id] = suspectId;
     gameState.localVoteIndex++;
+    // The same sound for every suspect: it says "your vote was taken" and nothing about whom it was for.
+    playEffect('vote');
 
     if (gameState.localVoteIndex < alive.length) {
         commitState();

@@ -15,7 +15,7 @@ import { handleDetectiveQueryInternal, handleSpyGuessVerdict, processElimination
 import { calcDirectorTurn, initMatchPlayers, startNextRound } from '../game/rounds.js';
 import { pauseTimer, resumeTimer, startTimer, stopTimerLoop } from '../game/timer.js';
 import { getCurrentVoter, handleLocalVote } from '../game/voting.js';
-import { stopAudioKeepAlive, toggleMute } from '../platform/audio.js';
+import { playEffect, stopAudioKeepAlive, toggleMute } from '../platform/audio.js';
 import { getLang, normalizeLang, setLang, setTemplate, t } from '../i18n/index.js';
 import { addCustomWordDOM, exportCustomWordsJSON, importCustomWordsJSON } from '../ui/customWords.js';
 import { showToast } from '../ui/feedback.js';
@@ -131,7 +131,10 @@ export function handleAction(action) {
 
         case 'START_MATCH':
             if (gameState.phase !== 'setup') return;
-            if (!validateAndSaveSettings()) return;
+            if (!validateAndSaveSettings()) {
+                playEffect('error');
+                return;
+            }
             hostSecretState.detectiveUsed = false;
             hostSecretState.detectiveInquiryResult = null;
             gameState.settings.detectiveUsed = false;
@@ -149,6 +152,7 @@ export function handleAction(action) {
         case 'START_TIMER':
             if (gameState.phase !== 'reveal' || gameState.timer.running) return;
             startTimer();
+            playEffect('go');
             break;
         case 'NEXT_DIRECTOR':
             if (gameState.phase !== 'timer' || !gameState.settings.director) return;
@@ -167,6 +171,7 @@ export function handleAction(action) {
             if (gameState.phase !== 'timer' || !gameState.timer.running) return;
             if ((gameState.timer.pausesUsed || 0) >= getPausesPerRound(gameState.settings)) return;
             pauseTimer(true);
+            playEffect('pause');
             gameState.timer.manualPause = true;
             gameState.timer.pausesUsed = (gameState.timer.pausesUsed || 0) + 1;
             commitState();
@@ -175,6 +180,7 @@ export function handleAction(action) {
             if (gameState.phase !== 'timer' || !gameState.timer.manualPause) return;
             // resumeTimer() clears the pause flag and redraws the screen.
             resumeTimer();
+            playEffect('resume');
             break;
 
         case 'REQUEST_VOTE':
@@ -275,6 +281,8 @@ export function handleAction(action) {
             session.activeModalPlayerId = action.payload;
             renderRoleModalContent(session.activeModalPlayerId);
             dispatch({type: 'OPEN_MODAL', payload: 'role-modal'});
+            // The same sound for every role, so the table cannot hear whether the card holds a spy.
+            playEffect('open');
             break;
         case 'CLOSE_ROLE_CARD':
             if (session.activeModalPlayerId) {
@@ -285,6 +293,7 @@ export function handleAction(action) {
             dispatch({ type: 'CLOSE_MODAL', payload: 'role-modal' });
             hideHandoffGate();
             commitState();
+            playEffect('close');
             break;
         case 'DETECTIVE_INQUIRY': {
             if (gameState.settings.detectiveUsed || hostSecretState.detectiveUsed) return;
@@ -359,6 +368,7 @@ export function handleAction(action) {
             renderNameInputs(true);
             break;
         case 'EXPORT_IMAGE':
+            playEffect('shutter');
             exportScorecardImage();
             break;
         case 'ADD_CUSTOM_WORD':

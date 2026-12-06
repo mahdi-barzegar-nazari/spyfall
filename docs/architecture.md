@@ -108,7 +108,7 @@ A word never repeats inside one match: `gameState.match.usedWordKeys` holds the 
 | `app/` | `actions`, `wire` | The action handler (the big `switch`) and the composition root. Only `wire` imports `actions`, and only `main.js` imports `wire`. |
 | `core/` | `config`, `state`, `storage`, `phase`, `dispatch`, `buildInfo` | `config` is pure data plus pure functions (the limits, the difficulty helpers, and the defaults and validator of the saved setup). `buildInfo` is two stamped constants (version, hash) and imports nothing. `dispatch` is a port and `phase` holds `setPhase` and `commitState`; neither imports `game/`, `ui/` or `app/`. |
 | `game/` | `timer`, `rounds`, `voting`, `resolution`, `ranking`, `questionPicker` | `ranking` and `questionPicker` are pure (`questionPicker` imports nothing). `timer`, `rounds`, `voting` and `resolution` read and write `gameState`; they are unit-tested against the fake browser in `tests/unit/helpers/`. |
-| `ui/` | `render`, `results`, `setup`, `wheel`, `handoff`, `scorecard`, `scorecardQr`, `customWords`, `bindings`, `feedback`, `focusTrap`, `langSwitch`, `theme`, `buildInfo`, `buildInfoReveal`, `questionIdea`, `setupGroups` | All DOM code lives here (plus `timer.js` for the countdown text). |
+| `ui/` | `render`, `results`, `setup`, `wheel`, `handoff`, `scorecard`, `scorecardQr`, `customWords`, `bindings`, `feedback`, `focusTrap`, `langSwitch`, `theme`, `buildInfo`, `buildInfoReveal`, `questionIdea`, `setupGroups`, `wheelTicks` | All DOM code lives here (plus `timer.js` for the countdown text). |
 | `platform/` | `audio`, `wakeLock`, `antiZoom`, `install`, `installHint`, `serviceWorker` | Browser capabilities. `installHint` is pure (no imports, no DOM): it decides which install hint applies (see [Install hint](#install-hint)). |
 | `i18n/` | `index`, `catalogs`, `fa`, `en` | Translation core and the Persian and English catalogs (see [Translations](#translations)). It imports nothing from `game/`, `ui/` or `app/`. |
 | `js/` root | `main`, `preinit` | `main` is the module entry. `preinit` is a classic script loaded from `<head>` that is not part of the module graph (see [First paint in another language](#first-paint-in-another-language)). |
@@ -136,7 +136,7 @@ Two things used to point upward from `core/` into `game/` and `ui/`, which is wh
 
 The seams are plain synchronous callbacks rather than `EventTarget` events on purpose: calls stay re-entrant (an action can dispatch another action) and an exception still reaches the caller, exactly as with a direct call. An unconnected seam throws instead of doing nothing, so a forgotten `wireApp()` fails loudly.
 
-`tests/unit/import-cycles.test.mjs` reads every `import` under `js/` and fails on any cycle, on an import of a missing file, and on `core/` or `i18n/` importing from `game/`, `ui/` or `app/`. `tests/unit/phase.test.mjs` covers the seams themselves. The game rules in `game/` are covered by `rounds`, `voting`, `resolution` and `timer` tests that pin current behaviour; they load the modules after `tests/unit/helpers/fakeEnv.mjs` has installed a minimal `window`, `document`, `localStorage` and a manual clock. Rendering, the wheel animation, sound and the full game flow in a real browser are not covered by unit tests.
+`tests/unit/import-cycles.test.mjs` reads every `import` under `js/` and fails on any cycle, on an import of a missing file, and on `core/` or `i18n/` importing from `game/`, `ui/` or `app/`. `tests/unit/phase.test.mjs` covers the seams themselves. The game rules in `game/` are covered by `rounds`, `voting`, `resolution` and `timer` tests that pin current behaviour; they load the modules after `tests/unit/helpers/fakeEnv.mjs` has installed a minimal `window`, `document`, `localStorage` and a manual clock. Rendering, the wheel animation, what a phone actually plays and the full game flow in a real browser are not covered by unit tests.
 
 ## Translations
 
@@ -257,6 +257,30 @@ The footer of the saved image carries a QR code that opens the game. It is a pic
 - **Loading.** `ui/scorecardQr.js`, `loadScorecardQr()`, never rejects: it resolves to the loaded image, or to `null` if the file does not load within 4 seconds or has no size (a missing file, no network, no `Image`). A success is kept for the session, a failure is not, so the next save tries again. `exportScorecardImage` waits for the fonts and the picture together and, on `null`, asks the layout for `{ qr: false }`, so the image can always be saved. The path is `./assets/qr/spyfall-qr.png`, relative to the page (not to the module), so it is the same in the source tree and in the bundled build; the Content-Security-Policy's `img-src 'self'` allows it.
 - **Offline.** The build ships `assets/` and `sw.js` precaches the file into `STATIC_CACHE`, which is not versioned and survives updates. **If you replace the picture under the same name, bump the name of `STATIC_CACHE` in `sw.js`** (`static-v1` to `static-v2`), or installed copies keep the old one; a new file name needs no bump. When the address changes, change the picture and `scorecard.qr.url` in both catalogs together: the printed address must say where the code goes.
 - **Tests.** `tests/unit/scorecard-qr.test.mjs` (the file's format, size and the CSP, the loader with a fake `Image`, `qrFooterHeight`, the layout for every podium and list size, the footer geometry in both directions, the drawing on a recording canvas in all 8 themes and both languages, and the build shipping and precaching the file) and `tests/e2e/scorecard-rows.test.mjs` (the 20-player image draws the code once in the right corner).
+
+## Sound
+
+All sound is synthesised with the oscillator in `platform/audio.js` (no files, so it works offline and costs no bytes), and every sound is silenced by the one mute button (`spy_muted`); a vibration pattern is separate and still plays when muted.
+
+- **Older sounds.** `playTone` (the countdown beeps and the end-of-time tone), `playSiren` (the sawtooth siren: 30 seconds left and the emergency vote), `playVictoryFanfare` (a round won by the citizens) and `playCardFlip` (the click when the tie announcement opens and when the sound is un-muted).
+- **Sound effects.** `SOUND_EFFECTS` is a table of note sequences, `playEffect(name, offsets = [0])` plays one. A note is `{ freq, to?, dur, at?, type?, gain? }` and is set up on the audio clock (`currentTime + at`), not with `setTimeout`, so a melody stays in time when the page is busy. An unknown name does nothing (`hasOwnProperty`, so `"toString"` is not an effect). Waves are sine, triangle and square only: the sawtooth is the siren's, and the tests count sirens by it. Every effect is short (under a second) and quiet (gain 0.1 at most).
+- **Where they play.**
+
+  | Effect | Moment | File |
+  | --- | --- | --- |
+  | `open`, `close` | the role card opens and closes (`OPEN_ROLE_CARD`, `CLOSE_ROLE_CARD`) | `app/actions.js` |
+  | `vote` | a vote is registered (`handleLocalVote`; not for a refused vote for oneself) | `game/voting.js` |
+  | `go` | `START_TIMER` | `app/actions.js` |
+  | `pause`, `resume` | `PAUSE_TIMER` and `RESUME_TIMER`, the buttons, after their checks pass | `app/actions.js` |
+  | `error` | `START_MATCH` when `validateAndSaveSettings()` refuses (with a short vibration) | `app/actions.js` |
+  | `shutter` | `EXPORT_IMAGE` | `app/actions.js` |
+  | `caught`, `wrong` | the eliminated player's role is revealed (`showEliminationReveal`): a spy rises, an innocent falls | `ui/wheel.js` |
+  | `sneaky` | the round result when the spies won (the citizens keep the fanfare); vibrates like the fanfare | `game/resolution.js` |
+  | `tick` | one per slice line the tie-breaker needle passes | `ui/wheel.js` |
+
+- **Nothing gives a secret away.** The role card opens with the same sound for a spy and a citizen, and a vote makes the same sound whoever it is for. The effects that depend on a role (`caught`, `wrong`, `sneaky`) play only on screens that show it to everyone.
+- **The wheel's clicks.** `ui/wheelTicks.js` (pure) works out when the needle passes a slice line from the same duration and cubic Bezier as the CSS transition (both are built from `WHEEL_SPIN_SECONDS` and `WHEEL_SPIN_CURVE`, so they cannot drift apart), leaves out clicks closer than 50 ms (a buzz on a crowded wheel), and `playEffect('tick', times)` sets them all up in one call.
+- **Tests.** `tests/unit/sound-effects.test.mjs` (the table, the notes `playEffect` sets up, mute, and each moment of the game) and `tests/unit/wheel-ticks.test.mjs`. The fake audio context of `tests/unit/helpers/fakeEnv.mjs` records the scheduled notes (`env.logs.effects()`); `env.logs.tones()` stays the plain tones of `playTone`. What a phone actually plays is not covered by unit tests.
 
 ## Service worker
 

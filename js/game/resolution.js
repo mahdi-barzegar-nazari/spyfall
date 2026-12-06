@@ -6,7 +6,7 @@ import { HIDDEN_TIEBREAK, SCORING, getDifficultyMultiplier, getSpyGuessPoints } 
 import { commitState, setPhase } from '../core/phase.js';
 import { gameState, hostSecretState } from '../core/state.js';
 import { resumeTimer, stopTimerLoop } from './timer.js';
-import { playVictoryFanfare, stopAudioKeepAlive } from '../platform/audio.js';
+import { playEffect, playVictoryFanfare, stopAudioKeepAlive } from '../platform/audio.js';
 import { isolate, t, tn } from '../i18n/index.js';
 import { renderRoundResult } from '../ui/results.js';
 import { showEliminationReveal } from '../ui/wheel.js';
@@ -201,7 +201,9 @@ function buildHostRoundResult(winner, g, s) {
     // same data every time the result phase is rendered, and that is also what a restore does.
     renderRoundResult();
     setPhase('result');
-    playVictoryFanfare();
+    // Both outcomes are public on the result screen: the citizens' win has the fanfare, the spies' win a sly tune.
+    if (winner === 'spy') playEffect('sneaky');
+    else playVictoryFanfare();
 }
 
 export function handleDetectiveQueryInternal(targetId) {

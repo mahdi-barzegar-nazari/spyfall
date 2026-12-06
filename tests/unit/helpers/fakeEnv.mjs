@@ -158,8 +158,12 @@ export function installFakeEnv() {
         wakeLocks: [],
         /** Oscillators that were started as a siren (sawtooth wave). */
         sirens: () => logs.oscillators.filter((o) => o.type === 'sawtooth').length,
-        /** Frequencies of every plain tone, in the order they were played. */
-        tones: () => logs.oscillators.filter((o) => o.type !== 'sawtooth').map((o) => o.frequency.value)
+        /** Frequencies of every plain tone (`playTone`), in the order they were played. */
+        tones: () => logs.oscillators.filter((o) => o.type !== 'sawtooth' && o.scheduled.length === 0).map((o) => o.frequency.value),
+        /** The notes of the sound effects (`playEffect`): { freq, to, at, type }, in the order they were set up. */
+        effects: () => logs.oscillators
+            .filter((o) => o.type !== 'sawtooth' && o.scheduled.length > 0)
+            .map((o) => ({ freq: o.scheduled[0].freq, to: o.glideTo, at: o.startAt, type: o.type }))
     };
     let clock = null;
 
@@ -193,7 +197,7 @@ export function installFakeEnv() {
 
         createGain() {
             return {
-                gain: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+                gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} },
                 connect() {}
             };
         }
@@ -201,9 +205,23 @@ export function installFakeEnv() {
         createOscillator() {
             const osc = {
                 type: 'sine',
-                frequency: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {} },
+                // The notes set on the audio clock (sound effects and the siren); a plain tone sets `value` instead.
+                scheduled: [],
+                glideTo: null,
+                startAt: null,
+                frequency: {
+                    value: 0,
+                    setValueAtTime(freq, at) {
+                        osc.scheduled.push({ freq, at });
+                    },
+                    linearRampToValueAtTime(freq) {
+                        osc.glideTo = freq;
+                    }
+                },
                 connect() {},
-                start() {},
+                start(at) {
+                    osc.startAt = at === undefined ? null : at;
+                },
                 stop() {}
             };
             logs.oscillators.push(osc);
