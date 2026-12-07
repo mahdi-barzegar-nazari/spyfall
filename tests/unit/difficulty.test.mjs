@@ -512,7 +512,8 @@ describe('a match saved before the difficulty chips existed', () => {
         handleAction({ type: 'RESTORE_GAME' });
     }
 
-    const ratingsDrawn = (lang, rounds = 90) => {
+    // 200 rounds: the Persian bank has only about 6% hard words, and a seeded run of 90 can miss them all.
+    const ratingsDrawn = (lang, rounds = 200) => {
         const bank = Object.values(lang === 'en' ? WORD_PACKS_EN : WORD_PACKS).flat();
         const seen = new Set();
         for (let round = 0; round < rounds; round++) {
