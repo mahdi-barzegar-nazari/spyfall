@@ -207,7 +207,7 @@ Texts that are built when something opens (the info modals, the confirmation dia
 
 ### What goes into the word banks
 
-The game is played by families and friends of every age, so a word is in a bank only if most people have heard it and can say something about it. A longer list is not a better list: a word nobody thinks of makes a round dull, because no one can talk around it. The Persian bank was cut by this rule (from 2,147 to 1,174 words; the English one from 1,830 to 1,627), and new words are judged the same way. Two independent reviewers (other chatbots, each given every Persian entry with the same written criteria, see "Review" below) re-checked the Persian bank after the cut; a change was applied when both asked for it, and decided by hand when they differed.
+The game is played by families and friends of every age, so a word is in a bank only if most people have heard it and can say something about it. A longer list is not a better list: a word nobody thinks of makes a round dull, because no one can talk around it. The Persian bank was cut by this rule (from 2,147 to 1,174 words; the English one from 1,830 to 1,625), and new words are judged the same way. Two independent reviewers (other chatbots, each given every entry of both banks with the same written criteria, see "Review" below) re-checked the Persian bank after the cut; a change was applied when both asked for it, and decided by hand when they differed.
 
 - **Out:** words that only specialists, or only one age group, know (medical procedures, legal and business jargon, obscure regional dishes and cities, rare animals); things that are not what the category says (body parts and microbes in "animals and nature", currencies and abstract economics in "concepts and sciences"); names of brands, politics, war and history, and devotional or mourning occasions; kinds of the same thing under several names (two spellings with and without ZWNJ, "car" and "automobile", "khoresh X" and "khoresht X").
 - **Hint:** a clear clue that does not give the word away. A hint that is a part of the word ("kalam" for "kalam-polo", "parou" for a rowing boat) or a bare adjective that fits a hundred things is replaced.
@@ -218,7 +218,7 @@ The game is played by families and friends of every age, so a word is in a bank 
 
 ### The English word bank
 
-`js/data/wordPacksEn.js` holds 1,627 words, all nine categories finished: the same 9 category ids as the Persian bank, one array per category, entries written `{ word, foolWord, hint, diff }` one per line. A citizen gets `word`, the optional fool gets `foolWord` and believes it is the real word, a spy gets only the `hint` (or the category, the first letter, or nothing). Every entry is written by hand.
+`js/data/wordPacksEn.js` holds 1,625 words, all nine categories finished: the same 9 category ids as the Persian bank, one array per category, entries written `{ word, foolWord, hint, diff }` one per line. A citizen gets `word`, the optional fool gets `foolWord` and believes it is the real word, a spy gets only the `hint` (or the category, the first letter, or nothing). Every entry is written by hand.
 
 Rules checked by `tests/unit/data.test.mjs` (English block):
 

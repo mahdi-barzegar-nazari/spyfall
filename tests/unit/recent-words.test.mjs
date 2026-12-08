@@ -485,7 +485,7 @@ describe('startNextRound with a small pool', () => {
             setLang(lang);
             const packs = lang === 'fa' ? WORD_PACKS : WORD_PACKS_EN;
             const expected = packs.vehicles.filter((w) => w.diff === 'hard').map((w) => w.word).sort();
-            // the smallest pool of the bank: 12 words in Persian, 26 in English (both far fewer than the 300 remembered)
+            // the pool of this test (vehicles, hard): 12 words in Persian, 25 in English (both far fewer than the 300 remembered)
             assert.ok(expected.length >= 10 && expected.length <= 40, `${expected.length} words`);
             env.seedRandom(950);
             arrange({ settings: { cats: ['vehicles'], diff: ['hard'] } });
