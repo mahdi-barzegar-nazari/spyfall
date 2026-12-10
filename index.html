@@ -392,6 +392,7 @@
         <h2 id="result-title">نتیجه این دست</h2>
         <p id="result-round" class="result-round color-secondary u-fs-082"></p>
         <div class="secret-box"><div class="u-text-095" id="result-desc"></div></div>
+        <div class="text-center"><button type="button" id="btn-report-word" class="btn btn-quiet btn-sm hidden" data-i18n="report.open">🚩 این کلمه نامناسب بود</button></div>
         <table class="score-table">
             <caption class="sr-only" data-i18n="result.table.caption">جدول تغییرات امتیاز دست فعلی</caption>
             <thead><tr><th scope="col" data-i18n="result.col.player">بازیکن</th><th scope="col" data-i18n="result.col.change">تغییر</th><th scope="col" data-i18n="result.col.total">مجموع</th></tr></thead>
@@ -452,6 +453,44 @@
     </div>
 </div>
 
+<div id="report-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="modal-card text-start scroll-y-modal">
+        <h3 id="report-title" class="text-center" data-i18n="report.title">🚩 گزارش کلمه</h3>
+        <p id="report-word-line" class="text-center u-bold"></p>
+        <div id="report-form">
+            <p class="color-secondary u-fs-082" data-i18n="report.reasons.label">مشکل چیست؟ (اختیاری؛ چند مورد را می‌توانی انتخاب کنی)</p>
+            <div class="chips-grid" id="report-reasons">
+                <label class="chip-item"><input type="checkbox" value="OBSCURE"> <span data-i18n="report.reason.obscure">ناآشنا یا عجیب</span></label>
+                <label class="chip-item"><input type="checkbox" value="WRONG_CATEGORY"> <span data-i18n="report.reason.wrongCategory">با دسته نمی‌خواند</span></label>
+                <label class="chip-item"><input type="checkbox" value="BAD_HINT"> <span data-i18n="report.reason.badHint">راهنما ضعیف یا لو‌دهنده</span></label>
+                <label class="chip-item"><input type="checkbox" value="BAD_FOOL"> <span data-i18n="report.reason.badFool">کلمه‌ی ساده‌لوح نامناسب</span></label>
+                <label class="chip-item"><input type="checkbox" value="SENSITIVE"> <span data-i18n="report.reason.sensitive">حساس یا نامناسب</span></label>
+                <label class="chip-item"><input type="checkbox" value="SPELLING_OR_DUPLICATE"> <span data-i18n="report.reason.spellingOrDuplicate">غلط املایی یا تکراری</span></label>
+            </div>
+            <div id="report-actions" class="flex-row-gap-8 mt-12">
+                <button type="button" id="btn-report-save" class="btn btn-emerald btn-sm flex-1" data-i18n="report.save">ثبت گزارش</button>
+                <button type="button" id="btn-report-hide" class="btn btn-quiet btn-sm flex-1" data-i18n="report.hide">ثبت و دیگر نشان نده</button>
+            </div>
+        </div>
+        <p id="report-already" class="color-secondary u-fs-082 text-center hidden" data-i18n="report.already">این کلمه را قبلاً گزارش کرده‌ای.</p>
+        <div id="report-confirm" class="hidden mt-12">
+            <p id="report-confirm-text" class="u-bold text-center"></p>
+            <div class="flex-row-gap-8">
+                <button type="button" id="btn-report-confirm-yes" class="btn btn-emerald btn-sm flex-1" data-i18n="report.confirm.yes">بله</button>
+                <button type="button" id="btn-report-confirm-no" class="btn btn-ghost btn-sm flex-1" data-i18n="report.confirm.no">نه</button>
+            </div>
+        </div>
+        <div id="report-saved" class="hidden mt-14">
+            <div id="report-saved-count" class="u-fs-082 color-secondary"></div>
+            <div class="flex-row-gap-8 mt-6">
+                <button type="button" id="btn-report-send" class="btn btn-primary btn-sm flex-1" data-i18n="report.send">📤 ارسال برای سازنده</button>
+                <button type="button" id="btn-report-clear" class="btn btn-quiet btn-sm flex-1" data-i18n="report.clear">پاک کردن گزارش‌ها</button>
+            </div>
+            <p class="field-hint"><span data-i18n="report.contact">گزارش را برای سازنده بفرست: اینستاگرام</span> <a href="https://www.instagram.com/mhd.barzegar" target="_blank" rel="noopener noreferrer" data-i18n="report.contactHandle">@mhd.barzegar</a></p>
+        </div>
+        <button type="button" id="btn-report-close" class="btn btn-ghost mt-14" data-i18n="report.close">بستن</button>
+    </div>
+</div>
 <div id="custom-words-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
     <div class="modal-card text-start scroll-y-modal">
         <h3 class="text-center" data-i18n="words.title">✏️ مدیریت کلمات سفارشی</h3>

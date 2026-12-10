@@ -9,7 +9,7 @@ import {
 import { setPhase } from '../core/phase.js';
 import { gameState, hostSecretState, session } from '../core/state.js';
 import {
-    displayHint, getCustomWords, loadAllSpiesCountdown, loadRecentWords, rememberRecentWord, saveAllSpiesCountdown
+    displayHint, getCustomWords, getHiddenWordKeys, loadAllSpiesCountdown, loadRecentWords, rememberRecentWord, saveAllSpiesCountdown
 } from '../core/storage.js';
 import { getSideQuests, getWordPacks } from '../data/banks.js';
 import { getLang, t } from '../i18n/index.js';
@@ -144,6 +144,15 @@ export function startNextRound() {
 
     pool = filterPoolByDifficulty(pool, gameState.settings.diff);
 
+    // The words this player reported and asked not to see again (ui/reportModal.js) stay out of the pool, so a bad
+    // word is not met twice. Custom words are the player's own and are never hidden, and a pool that would be left
+    // empty is kept whole: the game must always have a word.
+    const hiddenKeys = getHiddenWordKeys();
+    if (hiddenKeys.size > 0) {
+        const visible = pool.filter((w) => w._cat === 'custom' || !hiddenKeys.has(normalizeWord(w.word)));
+        if (visible.length > 0) pool = visible;
+    }
+
     const { words: availablePool, startOver } = selectableWords(pool, gameState.match.usedWordKeys, loadRecentWords());
     if (startOver) gameState.match.usedWordKeys = [];
     let chosen = availablePool[getRandomCryptoInt(availablePool.length)];
@@ -211,6 +220,7 @@ export function startNextRound() {
     });
 
     hostSecretState.secretWord = chosen.word;
+    hostSecretState.wordCategory = chosen._cat || 'places';
     hostSecretState.foolWord = chosen.foolWord || chosen.word;
     // A custom word with no hint (or one saved with another language's "no hint" text) reads in this language.
     const wordHint = displayHint(chosen.hint);

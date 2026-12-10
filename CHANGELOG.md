@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **A player can report a word, and hide it for good on their phone.** After a round, a small quiet button under the secret word ("🚩 این کلمه نامناسب بود" / "🚩 Report this word") opens a window with the word, six optional reasons (unfamiliar or odd, does not fit the category, weak or revealing hint, poor decoy, sensitive, misspelled or duplicate) and two choices: report, or report and never see the word again on this phone. Hiding a word, and deleting the reports, first ask a one-line "sure?" inside the window (the safe answer has the focus), so a stray tap cannot take a word away. A hidden word is taken out of the draw on that phone (never a custom word, and never so many that the pool is empty). Reports stay on the phone (`spy_word_reports`, at most 100, read defensively); "Send to the author" shares them as one short text (`Spy game: word report`, one line a word, with the reason codes of the word-bank reviews) through the share sheet, else the clipboard, and the window links the author's Instagram. There is no server and nothing is sent by itself. The round now keeps the category of its word (`hostSecretState.wordCategory`, restored after a reload) so the button survives one. `game/wordReports.js`, `ui/reportModal.js`; Persian and English texts; tests: `tests/unit/word-reports.test.mjs` (35). The new button and window are left out of the Persian recording (`tests/e2e/helpers/record.mjs`); the end-to-end tests were not run.
+
 ## 2.3.0
 
 ### Changed

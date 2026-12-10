@@ -14,6 +14,12 @@ export const VALID_PHASES = new Set([
 export const TIMER_PAUSES_PER_ROUND = 2;
 
 /**
+ * Why a player can report a word (the report modal, ui/reportModal.js). The codes are the ones the word-bank reviews
+ * use (docs/architecture.md, "What goes into the word banks"), so a report can be read next to a review.
+ */
+export const WORD_REPORT_REASONS = ['OBSCURE', 'WRONG_CATEGORY', 'BAD_HINT', 'BAD_FOOL', 'SENSITIVE', 'SPELLING_OR_DUPLICATE'];
+
+/**
  * The all-spies surprise round (the `allSpies` setting) is meant to be rare, so a surprise stays one. The device keeps
  * a countdown of rounds (`spy_all_spies_countdown`, see core/storage.js), across matches and visits: every round of a
  * match with the option on counts it down by one, the round that takes it to 0 is the all-spies round, and then a new

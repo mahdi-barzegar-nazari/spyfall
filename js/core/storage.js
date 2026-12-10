@@ -3,9 +3,10 @@
  * words chosen most recently.
  */
 
-import { ALL_SPIES_GAP_MAX, BUILT_IN_CATEGORIES, sanitizeSetupSettings } from './config.js';
+import { ALL_SPIES_GAP_MAX, BUILT_IN_CATEGORIES, WORD_REPORT_REASONS, sanitizeSetupSettings } from './config.js';
 import { SAVE_VERSION, gameState, serializeSecrets } from './state.js';
 import { getLang, t, translationsOf } from '../i18n/index.js';
+import { normalizeWord } from '../utils/text.js';
 
 export function persist() {
     if (gameState.players.length > 0) {
@@ -192,6 +193,103 @@ export function rememberRecentWord(key) {
     } catch(e) {
         console.warn("Storage write restricted:", e);
     }
+}
+
+/** The key under which the word reports of this device are kept (a JSON array, see `loadWordReports`). */
+export const WORD_REPORTS_KEY = 'spy_word_reports';
+
+/** At most this many reports are kept; the oldest go first. */
+export const WORD_REPORTS_LIMIT = 100;
+
+/** The longest word, decoy or hint a report keeps (the banks never have longer ones). */
+const WORD_REPORT_TEXT_MAX = 40;
+
+/** A text a report keeps: a trimmed non-empty string of at most `WORD_REPORT_TEXT_MAX` characters, else null. */
+function reportText(value) {
+    if (typeof value !== 'string') return null;
+    const text = value.trim();
+    return text.length > 0 && text.length <= WORD_REPORT_TEXT_MAX ? text : null;
+}
+
+/**
+ * One stored report as it is allowed to be: `{ lang, cat, word, foolWord, hint, reasons, hide }`, or null when it
+ * cannot be one. The word, the category (a built-in one: a custom word is the player's own and is never reported)
+ * and the language are required; the decoy and the hint may be empty; `reasons` keeps only the known codes, once
+ * each, in the order of `WORD_REPORT_REASONS`; `hide` is true only when it is exactly `true`.
+ */
+function sanitizeWordReport(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const word = reportText(raw.word);
+    const lang = typeof raw.lang === 'string' && /^[a-z]{2}$/.test(raw.lang) ? raw.lang : null;
+    if (!word || !lang || !BUILT_IN_CATEGORIES.includes(raw.cat)) return null;
+    const asked = Array.isArray(raw.reasons) ? raw.reasons : [];
+    return {
+        lang,
+        cat: raw.cat,
+        word,
+        foolWord: reportText(raw.foolWord) || '',
+        hint: reportText(raw.hint) || '',
+        reasons: WORD_REPORT_REASONS.filter((code) => asked.includes(code)),
+        hide: raw.hide === true
+    };
+}
+
+/**
+ * The reports of this device, oldest first. What is stored is never trusted: anything that is not a JSON array
+ * gives `[]`; an entry that cannot be a report is skipped (the others are kept); a word that appears twice
+ * counts once (`normalizeWord`, the newest report wins); only the newest `WORD_REPORTS_LIMIT` are returned.
+ * A storage that throws gives `[]`.
+ */
+export function loadWordReports() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(WORD_REPORTS_KEY));
+        if (!Array.isArray(parsed)) return [];
+        const byKey = new Map();
+        for (const raw of parsed) {
+            const report = sanitizeWordReport(raw);
+            if (!report) continue;
+            const key = normalizeWord(report.word);
+            byKey.delete(key);
+            byKey.set(key, report);
+        }
+        return Array.from(byKey.values()).slice(-WORD_REPORTS_LIMIT);
+    } catch(e) { return []; }
+}
+
+/**
+ * Keep a report. A report of a word that is already reported joins it: the reasons are added, the decoy and hint
+ * are the new ones, and the word stays hidden if either said so; it moves to the newest place. Returns the stored
+ * report, or null when `raw` cannot be a report or the storage refuses.
+ */
+export function addWordReport(raw) {
+    const report = sanitizeWordReport(raw);
+    if (!report) return null;
+    try {
+        const key = normalizeWord(report.word);
+        const list = loadWordReports();
+        const earlier = list.find((kept) => normalizeWord(kept.word) === key);
+        if (earlier) {
+            report.reasons = WORD_REPORT_REASONS.filter((code) => earlier.reasons.includes(code) || report.reasons.includes(code));
+            report.hide = earlier.hide || report.hide;
+        }
+        const next = list.filter((kept) => normalizeWord(kept.word) !== key);
+        next.push(report);
+        localStorage.setItem(WORD_REPORTS_KEY, JSON.stringify(next.slice(-WORD_REPORTS_LIMIT)));
+        return report;
+    } catch(e) {
+        console.warn("Storage write restricted:", e);
+        return null;
+    }
+}
+
+/** Forget every report, so every hidden word comes back. */
+export function clearWordReports() {
+    try { localStorage.removeItem(WORD_REPORTS_KEY); } catch(e) {}
+}
+
+/** The keys (`normalizeWord`) of the words this player asked not to see again. */
+export function getHiddenWordKeys() {
+    return new Set(loadWordReports().filter((report) => report.hide).map((report) => normalizeWord(report.word)));
 }
 
 /**

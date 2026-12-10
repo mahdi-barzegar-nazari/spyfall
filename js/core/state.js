@@ -26,6 +26,8 @@ export const hostSecretState = {
     secretWord: null,
     foolWord: null,
     hint: '',
+    /** the built-in category id the word came from (or 'custom'); null in a match saved before it was kept */
+    wordCategory: null,
     roles: {},
     votesCast: {},
     wagersCast: {},
@@ -73,7 +75,7 @@ export function serializeSecrets() {
 export function restoreSecrets(raw) {
     if (!raw || typeof raw !== 'object') {
         return {
-            secretWord: null, foolWord: null, hint: '',
+            secretWord: null, foolWord: null, hint: '', wordCategory: null,
             roles: {}, votesCast: {}, wagersCast: {},
             processedRequestIds: new Set(), detectiveUsed: false,
             detectiveInquiryResult: null, guessVerdict: null
@@ -83,6 +85,8 @@ export function restoreSecrets(raw) {
         secretWord: raw.secretWord || null,
         foolWord: raw.foolWord || null,
         hint: raw.hint || '',
+        // Kept so the "report this word" button is still there after a reload (a save from before it has none).
+        wordCategory: typeof raw.wordCategory === 'string' ? raw.wordCategory : null,
         roles: raw.roles || {},
         votesCast: raw.votesCast || {},
         wagersCast: raw.wagersCast || {},

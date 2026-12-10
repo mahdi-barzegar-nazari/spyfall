@@ -34,6 +34,9 @@ import { fa } from '../../../js/i18n/fa.js';
  * fields do not move; tests/unit/setup-settings.test.mjs, tests/unit/setup-groups.test.mjs and tests/unit/timer-pause.test.mjs
  * check the row (no browser test of it exists yet).
  *
+ * The result screen's small "report this word" button (`#btn-report-word`) and its window (`#report-modal`) are left out
+ * for the same reason; tests/unit/word-reports.test.mjs checks them (no browser test of them exists yet).
+ *
  * The discussion screen's "Question idea" block (`#question-idea`: the button `#btn-question-idea` and the suggested question
  * in `#question-idea-text`) is always left out too, in the text, the text attributes and the lines: the Persian text of the
  * screens is compared with a recording made before the button existed, and the suggested question is a text that changes with
@@ -67,7 +70,7 @@ export async function recordScreen(page, { includeSwitch = false, openGroups = t
         headers.forEach((header) => { header.style.display = 'none'; });
 
         try {
-            const outside = (el) => !el.closest('.install-hint') && !el.closest('#setup-presets') && !el.closest('#setup-pauses-row') && !el.closest('#btn-how-to-play') && !el.closest('#btn-quick-start') && !el.closest('#quick-start-modal') && !el.closest('#question-idea') && (withSwitch || !el.closest('.lang-switch-wrap'));
+            const outside = (el) => !el.closest('.install-hint') && !el.closest('#setup-presets') && !el.closest('#setup-pauses-row') && !el.closest('#btn-how-to-play') && !el.closest('#btn-quick-start') && !el.closest('#quick-start-modal') && !el.closest('#btn-report-word') && !el.closest('#report-modal') && !el.closest('#question-idea') && (withSwitch || !el.closest('.lang-switch-wrap'));
             const labels = withSwitch ? [] : [...document.querySelectorAll('.lang-btn')].map((b) => norm(b.textContent));
             const hintLines = [...document.querySelectorAll('.install-hint span, .install-hint button')].map((el) => norm(el.textContent));
             const buildLine = norm(document.getElementById('build-info')?.textContent ?? '');

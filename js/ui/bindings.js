@@ -14,6 +14,7 @@ import { markIntroDone } from '../core/intro.js';
 import { showToast } from './feedback.js';
 import { getQuickCount, prepareQuickStart, stepQuickCount } from './quickStart.js';
 import { keepOneDifficultyChecked, refuseEmptyCustomChip, renderNameInputs, syncCheckboxChipVisuals, toggleAllCategories, updateSetupLimitHints } from './setup.js';
+import { bindReportModal } from './reportModal.js';
 import { refreshSetupGroupBadges } from './setupGroups.js';
 import { applySetupPreset, refreshSetupPresets } from './setupPresets.js';
 
@@ -213,6 +214,8 @@ export function bindEvents() {
     document.getElementById('btn-quick-cancel').onclick = () => dispatch({type: 'CLOSE_MODAL', payload: 'quick-start-modal'});
 
     document.getElementById('btn-open-words').onclick = () => dispatch({type: 'OPEN_MODAL', payload: 'custom-words-modal'});
+
+    bindReportModal();
 
     document.getElementById('btn-back-welcome-2').onclick = () => dispatch({type: 'NAVIGATE', payload: 'welcome'});
 
