@@ -17,6 +17,9 @@ export const TIMER_PAUSES_PER_ROUND = 2;
  * Why a player can report a word (the report modal, ui/reportModal.js). The codes are the ones the word-bank reviews
  * use (docs/architecture.md, "What goes into the word banks"), so a report can be read next to a review.
  */
+export const FEEDBACK_EMAIL = 'jasoosbazi.feedback@gmail.com';
+export const FEEDBACK_INSTAGRAM_URL = 'https://www.instagram.com/mhd.barzegar';
+
 export const WORD_REPORT_REASONS = ['OBSCURE', 'WRONG_CATEGORY', 'BAD_HINT', 'BAD_FOOL', 'SENSITIVE', 'SPELLING_OR_DUPLICATE'];
 
 /**

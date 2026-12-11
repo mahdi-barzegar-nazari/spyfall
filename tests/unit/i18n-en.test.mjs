@@ -32,8 +32,7 @@ const baseKey = (key) => key.replace(/\.(zero|one|two|few|many|other)$/, '');
  * text that is the same in both languages on purpose (an emoji alone, a brand name, an address).
  */
 const SAME_AS_PERSIAN = {
-    'scorecard.qr.url': 'the web address printed beside the QR code on the scorecard image is the same in every language',
-    'report.contactHandle': 'the author\'s Instagram handle, written as a link in the report window, is the same in every language'
+    'scorecard.qr.url': 'the web address printed beside the QR code on the scorecard image is the same in every language'
 };
 
 beforeEach(() => {

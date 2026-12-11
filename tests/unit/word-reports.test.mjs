@@ -17,11 +17,12 @@ import { installFakeEnv } from './helpers/fakeEnv.mjs';
 import { makePlayers, useGameHarness } from './helpers/harness.mjs';
 
 const env = installFakeEnv();
-const { WORD_REPORTS_KEY, WORD_REPORTS_LIMIT, addWordReport, clearWordReports, getHiddenWordKeys, loadWordReports } = await import('../../js/core/storage.js');
-const { buildReportMessage, reportableWord } = await import('../../js/game/wordReports.js');
+const { WORD_REPORTS_KEY, WORD_REPORTS_LIMIT, addWordReport, clearWordReports, getHiddenWordKeys, loadWordReports, removeWordReport } = await import('../../js/core/storage.js');
+const { buildMailtoLink, buildReportMessage, reportFileName, reportableWord } = await import('../../js/game/wordReports.js');
 const { startNextRound } = await import('../../js/game/rounds.js');
 const { restoreSecrets, serializeSecrets } = await import('../../js/core/state.js');
-const { bindReportModal, openReportModal, renderReportButton, sendReports } = await import('../../js/ui/reportModal.js');
+const { bindReportModal, openReportModal, renderReportButton, renderReportedList, reportInfo, sendReportsByEmail, sendReportsByInstagram } = await import('../../js/ui/reportModal.js');
+const { FEEDBACK_EMAIL, FEEDBACK_INSTAGRAM_URL } = await import('../../js/core/config.js');
 
 const { actions } = useGameHarness(env, { setup: buildWindow });
 after(() => env.uninstall());
@@ -38,10 +39,15 @@ function buildWindow() {
         element.classList.toggle = (cls, on) => (on ? element.classes.add(cls) : element.classes.delete(cls));
         return element;
     };
-    for (const id of ['btn-report-word', 'report-form', 'report-already', 'report-saved', 'report-actions', 'report-confirm']) withToggle(id);
-    for (const id of ['report-saved-count', 'report-word-line', 'report-confirm-text']) env.el(id);
-    env.el('btn-report-confirm-no').focus = () => { env.el('btn-report-confirm-no').focused = true; };
-    for (const id of ['btn-report-save', 'btn-report-hide', 'btn-report-confirm-yes', 'btn-report-send', 'btn-report-clear', 'btn-report-close']) env.el(id);
+    for (const id of ['btn-report-word', 'report-form', 'report-already', 'btn-report-list', 'report-actions', 'report-confirm', 'reported-words',
+        'reported-words-body', 'reported-actions', 'btn-report-clear', 'reported-confirm']) withToggle(id);
+    for (const id of ['report-word-line', 'report-confirm-text', 'reported-confirm-text', 'reported-words-summary', 'btn-report-copy-email']) env.el(id);
+    for (const id of ['btn-report-confirm-no', 'btn-reported-confirm-no']) env.el(id).focus = () => { env.el(id).focused = true; };
+    for (const id of ['btn-report-save', 'btn-report-hide', 'btn-report-confirm-yes', 'btn-reported-confirm-yes', 'btn-report-close', 'btn-report-email', 'btn-report-insta']) env.el(id);
+    env.el('reported-words-summary').setAttribute = (key, value) => { env.el('reported-words-summary').attrs = { ...env.el('reported-words-summary').attrs, [key]: value }; };
+    // A real element empties itself when its innerHTML is set to ''; the fake one does not.
+    const list = env.el('reported-words-list');
+    Object.defineProperty(list, 'innerHTML', { get() { return this.html || ''; }, set(value) { this.html = value; if (value === '') this.children = []; } });
     env.el('toast-container');
     reasonBoxes = WORD_REPORT_REASONS.map((value) => {
         const wrap = { classList: { toggle: () => {}, add: () => {}, remove: () => {} } };
@@ -116,6 +122,17 @@ describe('the reports stored on this device', () => {
         }
         env.storage.set(WORD_REPORTS_KEY, JSON.stringify([report({ word: 'یک' }), { word: 'x' }, null, 4, report({ word: 'دو', cat: 'custom' }), report({ word: 'سه' })]));
         assert.deepEqual(loadWordReports().map((r) => r.word), ['یک', 'سه']);
+    });
+
+    it('can forget one word (found the way a report is: normalized), and forgetting it frees it', () => {
+        addWordReport({ lang: 'en', cat: 'jobs', word: 'Pilot', hint: 'Plane', reasons: [], hide: true });
+        addWordReport({ lang: 'en', cat: 'jobs', word: 'Chef', reasons: [], hide: true });
+        removeWordReport(' PILOT ');
+        assert.deepEqual(loadWordReports().map((r) => r.word), ['Chef']);
+        assert.equal(getHiddenWordKeys().size, 1);
+        removeWordReport('nobody');
+        removeWordReport(undefined);
+        assert.equal(loadWordReports().length, 1);
     });
 
     it('can be cleared, and clearing frees the hidden words', () => {
@@ -210,9 +227,46 @@ describe('what a report says', () => {
         assert.equal(reportableWord().foolWord, '');
     });
 
-    it('is a short text, one line a word, in the same shape whatever language the player uses', () => {
+    const INFO = { version: '2.3.0', build: '4a75cc04af33', lang: 'fa', date: '2026-11-30' };
+
+    it('is a text for a file: the version, the build and the language first, then one line a word, then the same as JSON', () => {
         const list = [addWordReport(report({ reasons: ['BAD_HINT', 'OBSCURE'] })), addWordReport({ lang: 'en', cat: 'jobs', word: 'Pilot', foolWord: '', hint: '', reasons: [], hide: true })];
-        assert.equal(buildReportMessage(list), 'Spy game: word report\n1) fa/foods: باقالی | decoy: لوبیا | hint: سبز | OBSCURE, BAD_HINT\n2) en/jobs: Pilot');
+        const text = buildReportMessage(list, INFO);
+        assert.equal(text.split('\n').slice(0, 11).join('\n'), [
+            'Spy game: word report', 'version: 2.3.0', 'build: 4a75cc04af33', 'language: fa', 'date: 2026-11-30', 'reports: 2', '',
+            '1) fa/foods: باقالی | decoy: لوبیا | hint: سبز | OBSCURE, BAD_HINT', '2) en/jobs: Pilot | hidden', '', '--- data ---'
+        ].join('\n'));
+        assert.deepEqual(JSON.parse(text.split('\n').at(-1)), list, 'the last line is the reports, for the author\'s tools');
+    });
+
+    it('leaves out the parts of the header it was not told', () => {
+        assert.equal(buildReportMessage([], {}).split('\n').slice(0, 3).join('|'), 'Spy game: word report|reports: 0|');
+    });
+
+    it('names the file after the version', () => {
+        assert.equal(reportFileName(INFO), 'spy-word-report-2.3.0.txt');
+        assert.equal(reportFileName({}), 'spy-word-report.txt');
+    });
+
+    it('fits a link: as many reports as the length allows, and a line that says how many are left', () => {
+        const many = Array.from({ length: 40 }, (_, i) => report({ word: `کلمه${i}`, reasons: ['OBSCURE'] }));
+        const link = buildMailtoLink(many, INFO, FEEDBACK_EMAIL);
+        assert.ok(link.startsWith(`mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent('Spy game: word report (v2.3.0)')}&body=`));
+        assert.ok(link.length <= 1800, `${link.length} characters`);
+        const body = decodeURIComponent(link.split('&body=')[1]);
+        const shown = (body.match(/^\d+\) /gm) || []).length;
+        assert.ok(shown >= 3 && shown < 40, `${shown} shown`);
+        assert.match(body, new RegExp(`\\.\\.\\. and ${40 - shown} more \\(see the attached file\\)`));
+        assert.match(body, /version: 2\.3\.0\nbuild: 4a75cc04af33/);
+    });
+
+    it('a short list goes into the link whole, and a limit nothing fits still gives a valid link', () => {
+        const link = buildMailtoLink([report()], INFO, FEEDBACK_EMAIL);
+        assert.doesNotMatch(decodeURIComponent(link), /more \(see/);
+        assert.match(decodeURIComponent(link), /1\) fa\/foods: باقالی/);
+        const tiny = buildMailtoLink([report()], INFO, FEEDBACK_EMAIL, 10);
+        assert.ok(tiny.startsWith('mailto:'));
+        assert.match(decodeURIComponent(tiny), /\.\.\. and 1 more/);
     });
 });
 
@@ -266,7 +320,7 @@ describe('the report button and window', () => {
         assert.equal(reasonBoxes.every((box) => !box.checked), true, 'the ticks of the last time are gone');
         assert.equal(shown('report-form'), true);
         assert.equal(shown('report-already'), false);
-        assert.equal(shown('report-saved'), false);
+        assert.equal(shown('btn-report-list'), false, 'no reports yet, no link');
         assert.equal(shown('report-confirm'), false);
     });
 
@@ -328,33 +382,24 @@ describe('the report button and window', () => {
         assert.deepEqual(actions, [{ type: 'OPEN_MODAL', payload: 'report-modal' }]);
     });
 
-    it('an already reported word shows "reported" and the saved reports, not the form', () => {
+    it('an already reported word shows "reported" and the link to the list, not the form', () => {
         giveRoundWord();
         addWordReport(report());
         openReportModal();
         assert.equal(shown('report-form'), false);
         assert.equal(shown('report-already'), true);
-        assert.equal(shown('report-saved'), true);
-        assert.equal(env.el('report-saved-count').textContent, t('report.stored', { n: formatNumber(1) }));
+        assert.equal(shown('btn-report-list'), true);
+        assert.equal(env.el('btn-report-list').textContent, t('report.listLink', { n: formatNumber(1) }));
     });
 
-    it('deleting the reports asks first too; yes frees the hidden words and brings the form back', () => {
+    it('the link closes this window, opens the custom-words window and unfolds the list', () => {
         giveRoundWord();
-        addWordReport(report({ hide: true }));
+        addWordReport(report());
         openReportModal();
-        click('btn-report-clear');
-        assert.equal(env.el('report-confirm-text').textContent, t('report.confirm.clear', { word: 'باقالی' }));
-        assert.equal(loadWordReports().length, 1, 'not yet');
-        click('btn-report-confirm-no');
-        assert.equal(loadWordReports().length, 1, 'no keeps them');
-        click('btn-report-clear');
-        click('btn-report-confirm-yes');
-        assert.deepEqual(loadWordReports(), []);
-        assert.equal(getHiddenWordKeys().size, 0);
-        assert.equal(shown('report-form'), true, 'the word can be reported again');
-        assert.equal(shown('report-saved'), false);
-        assert.equal(env.el('btn-report-word').textContent, t('report.open'));
-        assert.ok(toasts().includes(t('report.cleared')));
+        actions.length = 0;
+        click('btn-report-list');
+        assert.deepEqual(actions, [{ type: 'CLOSE_MODAL', payload: 'report-modal' }, { type: 'OPEN_MODAL', payload: 'custom-words-modal' }]);
+        assert.equal(shown('reported-words-body'), true);
     });
 
     it('"close" closes the window and drops an open question', () => {
@@ -384,48 +429,225 @@ describe('the report button and window', () => {
 // Sending
 // ---------------------------------------------------------------------------------------------------------------
 
+describe('the list of reports in the custom-words window', () => {
+    const rows = () => env.el('reported-words-list').children;
+    const binOf = (row) => row.children[1];
+
+    it('is not there without reports, and folded when there are some', () => {
+        renderReportedList(false);
+        assert.equal(shown('reported-words'), false);
+        addWordReport(report());
+        renderReportedList(false);
+        assert.equal(shown('reported-words'), true);
+        assert.equal(shown('reported-words-body'), false, 'folded');
+        assert.equal(env.el('reported-words-summary').textContent, `▸ ${t('report.listTitle', { n: formatNumber(1) })}`);
+        assert.equal(env.el('reported-words-summary').attrs['aria-expanded'], 'false');
+        assert.equal(env.el('btn-report-copy-email').textContent, `${FEEDBACK_EMAIL} 📋`);
+    });
+
+    it('the header folds and unfolds it, and says so to a screen reader', () => {
+        addWordReport(report());
+        renderReportedList(false);
+        click('reported-words-summary');
+        assert.equal(shown('reported-words-body'), true);
+        assert.equal(env.el('reported-words-summary').attrs['aria-expanded'], 'true');
+        assert.ok(env.el('reported-words-summary').textContent.startsWith('▾'));
+        click('reported-words-summary');
+        assert.equal(shown('reported-words-body'), false);
+    });
+
+    it('keeps its fold while a report is removed, and folds again when the window is opened anew', () => {
+        addWordReport(report({ word: 'اول' }));
+        addWordReport(report({ word: 'دوم' }));
+        renderReportedList(true);
+        binOf(rows()[0]).listeners.click[0]();
+        assert.equal(shown('reported-words-body'), true, 'still open after a removal');
+        renderReportedList(false);
+        assert.equal(shown('reported-words-body'), false, 'folded on a fresh opening');
+    });
+
+    it('has a row for each report with its reasons, and "hidden" for a word that was hidden', () => {
+        addWordReport(report({ word: 'اول', reasons: ['OBSCURE', 'SENSITIVE'], hide: true }));
+        addWordReport(report({ word: 'دوم', reasons: [] }));
+        renderReportedList();
+        assert.equal(rows().length, 2);
+        assert.ok(rows()[0].children[0].innerHTML.includes('اول'));
+        assert.ok(rows()[0].children[0].innerHTML.includes(t('report.hiddenTag')));
+        assert.ok(rows()[0].children[0].innerHTML.includes(t('report.reason.obscure')));
+        assert.ok(rows()[1].children[0].innerHTML.includes('دوم'));
+        assert.ok(!rows()[1].children[0].innerHTML.includes('('), 'no reasons, no brackets');
+    });
+
+    it('writes a word as text, never as markup', () => {
+        addWordReport(report({ word: '<b>x</b>' }));
+        renderReportedList();
+        assert.ok(!rows()[0].children[0].innerHTML.includes('<b>'));
+    });
+
+    it('a bin removes that report and brings its word back (no question: the word can be reported again)', () => {
+        giveRoundWord();
+        addWordReport(report({ hide: true }));
+        addWordReport(report({ word: 'دیگر' }));
+        renderReportedList();
+        binOf(rows()[0]).listeners.click[0]();
+        assert.deepEqual(loadWordReports().map((r) => r.word), ['دیگر']);
+        assert.equal(getHiddenWordKeys().size, 0);
+        assert.equal(rows().length, 1);
+        assert.equal(env.el('btn-report-word').textContent, t('report.open'));
+    });
+
+    it('removing the last report hides the whole section', () => {
+        addWordReport(report());
+        renderReportedList();
+        binOf(rows()[0]).listeners.click[0]();
+        assert.equal(shown('reported-words'), false);
+    });
+
+    it('"delete all" asks first: no changes nothing, yes clears the reports and frees the hidden words', () => {
+        giveRoundWord();
+        addWordReport(report({ hide: true }));
+        addWordReport(report({ word: 'دیگر' }));
+        renderReportedList(true);
+        click('btn-report-clear');
+        assert.equal(shown('reported-confirm'), true);
+        assert.equal(shown('reported-actions'), false, 'the send buttons wait while the question is on');
+        assert.equal(shown('btn-report-clear'), false);
+        assert.equal(env.el('reported-confirm-text').textContent, t('report.confirm.clear', { word: '' }));
+        assert.equal(env.el('btn-reported-confirm-no').focused, true, 'the safe answer has the focus');
+        assert.equal(loadWordReports().length, 2, 'not yet');
+        click('btn-reported-confirm-no');
+        assert.equal(loadWordReports().length, 2, 'no keeps them');
+        assert.equal(shown('reported-confirm'), false);
+        assert.equal(shown('btn-report-clear'), true);
+        click('btn-report-clear');
+        click('btn-reported-confirm-yes');
+        assert.deepEqual(loadWordReports(), []);
+        assert.equal(getHiddenWordKeys().size, 0);
+        assert.equal(shown('reported-words'), false);
+        assert.ok(toasts().includes(t('report.cleared')));
+        assert.equal(env.el('btn-report-word').textContent, t('report.open'));
+    });
+
+    it('an answer with no question open (a stray click) deletes nothing', () => {
+        addWordReport(report());
+        renderReportedList();
+        click('btn-reported-confirm-yes');
+        assert.equal(loadWordReports().length, 1);
+    });
+});
+
 describe('sending the reports', () => {
-    async function withNavigator(patch, run) {
-        const before = { share: navigator.share, clipboard: navigator.clipboard };
-        Object.assign(navigator, { share: undefined, clipboard: undefined }, patch);
-        try { await run(); } finally { Object.assign(navigator, before); }
+    /** Run `run` with a fake share sheet and clipboard, and with the links and downloads the page would make recorded. */
+    async function withPhone(patch, run) {
+        const before = { share: navigator.share, canShare: navigator.canShare, clipboard: navigator.clipboard };
+        const links = [];
+        const realCreate = document.createElement;
+        const realBody = document.body;
+        document.body = { appendChild() {}, removeChild() {} };
+        document.createElement = (tag) => {
+            const element = realCreate(tag);
+            if (tag === 'a') element.click = () => links.push({ href: element.href, download: element.download, target: element.target, rel: element.rel });
+            return element;
+        };
+        Object.assign(navigator, { share: undefined, canShare: undefined, clipboard: undefined }, patch);
+        try { await run(links); } finally {
+            Object.assign(navigator, before);
+            document.createElement = realCreate;
+            document.body = realBody;
+        }
     }
 
-    it('opens the share sheet with the text when the phone has one', async () => {
+    it('the report info says what the author needs: version, build, language and day (a source checkout says dev)', () => {
+        const info = reportInfo();
+        assert.deepEqual(Object.keys(info), ['version', 'build', 'lang', 'date']);
+        assert.equal(info.version, 'dev');
+        assert.equal(info.build, 'dev');
+        assert.equal(info.lang, 'fa');
+        assert.match(info.date, /^\d{4}-\d{2}-\d{2}$/);
+    });
+
+    it('email: with a share sheet that takes files, the whole report goes as a text file and nothing else happens', async () => {
         addWordReport(report());
         const shared = [];
-        await withNavigator({ share: async (data) => { shared.push(data); } }, () => sendReports());
-        assert.deepEqual(shared, [{ text: buildReportMessage(loadWordReports()) }]);
+        await withPhone({ canShare: () => true, share: async (data) => { shared.push(data); } }, async (links) => {
+            await sendReportsByEmail();
+            assert.deepEqual(links, []);
+        });
+        assert.equal(shared.length, 1);
+        const [file] = shared[0].files;
+        assert.equal(file.name, 'spy-word-report-dev.txt');
+        assert.equal(file.type, 'text/plain');
+        const text = await file.text();
+        assert.ok(text.startsWith('Spy game: word report\nversion: dev\nbuild: dev\nlanguage: fa'));
+        assert.ok(text.includes('1) fa/foods: باقالی'));
+        assert.equal(shared[0].title, 'Spy game: word report (vdev)');
         assert.deepEqual(toasts(), []);
     });
 
-    it('does nothing more when the player closes the share sheet', async () => {
+    it('email: when the player closes the share sheet, nothing more is done', async () => {
+        addWordReport(report());
+        await withPhone({ canShare: () => true, share: async () => { throw Object.assign(new Error('closed'), { name: 'AbortError' }); } }, async (links) => {
+            await sendReportsByEmail();
+            assert.deepEqual(links, []);
+        });
+        assert.deepEqual(toasts(), []);
+    });
+
+    it('email: with no file sharing (or when it fails) the file is saved and a mail app opens, addressed to the author', async () => {
+        addWordReport(report());
+        for (const patch of [{}, { canShare: () => false, share: async () => {} }, { canShare: () => true, share: async () => { throw new Error('broken'); } }]) {
+            env.logs.toasts = undefined;
+            await withPhone(patch, async (links) => {
+                await sendReportsByEmail();
+                assert.equal(links.length, 2);
+                assert.equal(links[0].download, 'spy-word-report-dev.txt');
+                assert.ok(links[1].href.startsWith(`mailto:${FEEDBACK_EMAIL}?subject=`));
+                assert.ok(decodeURIComponent(links[1].href).includes('1) fa/foods: باقالی'));
+            });
+        }
+        assert.ok(toasts().every((text) => text === t('report.fileSaved')));
+    });
+
+    it('instagram: copies the text, says so, and opens the author\'s page in a new tab', async () => {
         addWordReport(report());
         const copied = [];
-        await withNavigator({
-            share: async () => { throw Object.assign(new Error('closed'), { name: 'AbortError' }); },
-            clipboard: { writeText: async (text) => { copied.push(text); } }
-        }, () => sendReports());
-        assert.deepEqual(copied, []);
-        assert.deepEqual(toasts(), []);
+        await withPhone({ clipboard: { writeText: async (text) => { copied.push(text); } } }, async (links) => {
+            await sendReportsByInstagram();
+            assert.equal(links.length, 1);
+            assert.equal(links[0].href, FEEDBACK_INSTAGRAM_URL);
+            assert.equal(links[0].target, '_blank');
+            assert.equal(links[0].rel, 'noopener noreferrer');
+        });
+        assert.equal(copied.length, 1);
+        assert.ok(copied[0].includes('1) fa/foods: باقالی'));
+        assert.deepEqual(toasts(), [t('report.copiedInsta')]);
     });
 
-    it('copies the text instead when there is no share sheet, or it fails', async () => {
+    it('instagram: when nothing could be copied it says so, and still opens the page', async () => {
         addWordReport(report());
-        const copied = [];
-        const clipboard = { writeText: async (text) => { copied.push(text); } };
-        await withNavigator({ clipboard }, () => sendReports());
-        await withNavigator({ share: async () => { throw new Error('broken'); }, clipboard }, () => sendReports());
-        assert.deepEqual(copied, [buildReportMessage(loadWordReports()), buildReportMessage(loadWordReports())]);
-        assert.deepEqual(toasts(), [t('report.copied'), t('report.copied')]);
-    });
-
-    it('tells the player when nothing could be copied, and sends nothing when there are no reports', async () => {
-        await withNavigator({}, () => sendReports());
-        assert.deepEqual(toasts(), []);
-        addWordReport(report());
-        await withNavigator({ clipboard: { writeText: async () => { throw new Error('denied'); } } }, () => sendReports());
+        await withPhone({ clipboard: { writeText: async () => { throw new Error('denied'); } } }, async (links) => {
+            await sendReportsByInstagram();
+            assert.equal(links.length, 1);
+        });
         assert.deepEqual(toasts(), [t('report.copyFailed')]);
+    });
+
+    it('with no reports there is nothing to send', async () => {
+        await withPhone({ canShare: () => true, share: async () => { throw new Error('must not be called'); } }, async (links) => {
+            await sendReportsByEmail();
+            await sendReportsByInstagram();
+            assert.deepEqual(links, []);
+        });
+        assert.deepEqual(toasts(), []);
+    });
+
+    it('the address can be copied from the list', async () => {
+        const copied = [];
+        await withPhone({ clipboard: { writeText: async (text) => { copied.push(text); } } }, async () => {
+            await env.el('btn-report-copy-email').onclick();
+        });
+        assert.deepEqual(copied, [FEEDBACK_EMAIL]);
+        assert.deepEqual(toasts(), [t('report.addressCopied')]);
     });
 });
 
@@ -440,15 +662,28 @@ describe('the page', () => {
         assert.match(html, /<button type="button" id="btn-report-word" class="btn btn-quiet btn-sm hidden"/);
         assert.match(html, /<div id="report-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="report-title">/);
         for (const id of ['report-form', 'report-reasons', 'report-actions', 'btn-report-save', 'btn-report-hide', 'report-confirm', 'btn-report-confirm-yes',
-            'btn-report-confirm-no', 'report-saved', 'btn-report-send', 'btn-report-clear', 'btn-report-close']) {
+            'btn-report-confirm-no', 'btn-report-list', 'btn-report-close']) {
             assert.ok(html.includes(`id="${id}"`), id);
         }
         assert.equal((html.match(/<input type="checkbox" value="[A-Z_]+"> <span data-i18n="report\.reason\./g) || []).length, WORD_REPORT_REASONS.length);
         for (const code of WORD_REPORT_REASONS) assert.ok(html.includes(`value="${code}"`), code);
     });
 
+    it('has the list in the custom-words window as a folded section driven by a button (not a second kind of <details>)', () => {
+        const modal = html.slice(html.indexOf('<div id="custom-words-modal"'));
+        assert.match(modal, /<div id="reported-words" class="mt-14 hidden">/);
+        assert.match(modal, /<button type="button" id="reported-words-summary" class="btn btn-quiet btn-sm u-bold" aria-expanded="false" aria-controls="reported-words-body">/);
+        assert.match(modal, /<div id="reported-words-body" class="hidden">/);
+        for (const id of ['reported-words-list', 'btn-report-email', 'btn-report-insta', 'btn-report-copy-email', 'btn-report-clear', 'reported-confirm', 'btn-reported-confirm-yes', 'btn-reported-confirm-no']) {
+            assert.ok(modal.includes(`id="${id}"`), id);
+        }
+        assert.ok(!html.slice(html.indexOf('id="reported-words"')).includes('<details'), 'no <details> after it');
+    });
+
     it('is wired: the result screen draws the button and the bindings connect the window', () => {
         assert.match(readFileSync(new URL('../../js/ui/render.js', import.meta.url), 'utf8'), /renderRoundResult\(\);\s*renderReportButton\(\);/);
-        assert.match(readFileSync(new URL('../../js/ui/bindings.js', import.meta.url), 'utf8'), /bindReportModal\(\);/);
+        const bindings = readFileSync(new URL('../../js/ui/bindings.js', import.meta.url), 'utf8');
+        assert.match(bindings, /bindReportModal\(\);/);
+        assert.match(bindings, /renderReportedList\(false\);\s*dispatch\(\{type: 'OPEN_MODAL', payload: 'custom-words-modal'\}\);/, 'opening the custom-words window draws the list, folded');
     });
 });

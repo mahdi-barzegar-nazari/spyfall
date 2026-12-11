@@ -480,14 +480,7 @@
                 <button type="button" id="btn-report-confirm-no" class="btn btn-ghost btn-sm flex-1" data-i18n="report.confirm.no">نه</button>
             </div>
         </div>
-        <div id="report-saved" class="hidden mt-14">
-            <div id="report-saved-count" class="u-fs-082 color-secondary"></div>
-            <div class="flex-row-gap-8 mt-6">
-                <button type="button" id="btn-report-send" class="btn btn-primary btn-sm flex-1" data-i18n="report.send">📤 ارسال برای سازنده</button>
-                <button type="button" id="btn-report-clear" class="btn btn-quiet btn-sm flex-1" data-i18n="report.clear">پاک کردن گزارش‌ها</button>
-            </div>
-            <p class="field-hint"><span data-i18n="report.contact">گزارش را برای سازنده بفرست: اینستاگرام</span> <a href="https://www.instagram.com/mhd.barzegar" target="_blank" rel="noopener noreferrer" data-i18n="report.contactHandle">@mhd.barzegar</a></p>
-        </div>
+        <button type="button" id="btn-report-list" class="btn btn-quiet btn-sm mt-12 hidden"></button>
         <button type="button" id="btn-report-close" class="btn btn-ghost mt-14" data-i18n="report.close">بستن</button>
     </div>
 </div>
@@ -511,6 +504,25 @@
         </div>
         <div id="cust-count-label" class="mt-14 u-bold">کلمات ثبت‌شده (0):</div>
         <div id="custom-words-list" class="mt-6 scroll-y-160"></div>
+        <div id="reported-words" class="mt-14 hidden">
+            <button type="button" id="reported-words-summary" class="btn btn-quiet btn-sm u-bold" aria-expanded="false" aria-controls="reported-words-body"></button>
+            <div id="reported-words-body" class="hidden">
+                <div id="reported-words-list" class="mt-6 scroll-y-160"></div>
+                <div id="reported-actions" class="flex-row-gap-8 mt-6">
+                    <button type="button" id="btn-report-email" class="btn btn-primary btn-sm flex-1" data-i18n="report.email">📧 ارسال با ایمیل</button>
+                    <button type="button" id="btn-report-insta" class="btn btn-quiet btn-sm flex-1" data-i18n="report.insta">📷 اینستاگرام</button>
+                </div>
+                <button type="button" id="btn-report-copy-email" class="btn btn-quiet btn-sm mt-6"></button>
+                <button type="button" id="btn-report-clear" class="btn btn-quiet btn-sm color-rose mt-6" data-i18n="report.clearAll">پاک کردن همه</button>
+                <div id="reported-confirm" class="hidden mt-6">
+                    <p id="reported-confirm-text" class="u-bold text-center"></p>
+                    <div class="flex-row-gap-8">
+                        <button type="button" id="btn-reported-confirm-yes" class="btn btn-emerald btn-sm flex-1" data-i18n="report.confirm.yes">بله</button>
+                        <button type="button" id="btn-reported-confirm-no" class="btn btn-ghost btn-sm flex-1" data-i18n="report.confirm.no">نه</button>
+                    </div>
+                </div>
+            </div>
+        </div>
         <button type="button" id="btn-close-words-modal" class="btn btn-ghost mt-14" data-i18n="words.close">بستن</button>
     </div>
 </div>

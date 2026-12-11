@@ -282,6 +282,15 @@ export function addWordReport(raw) {
     }
 }
 
+/** Forget the report of one word (its key is `normalizeWord`), so that word comes back if it was hidden. */
+export function removeWordReport(word) {
+    try {
+        const key = normalizeWord(String(word));
+        const next = loadWordReports().filter((kept) => normalizeWord(kept.word) !== key);
+        localStorage.setItem(WORD_REPORTS_KEY, JSON.stringify(next));
+    } catch(e) {}
+}
+
 /** Forget every report, so every hidden word comes back. */
 export function clearWordReports() {
     try { localStorage.removeItem(WORD_REPORTS_KEY); } catch(e) {}
